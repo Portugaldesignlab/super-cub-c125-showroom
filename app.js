@@ -342,6 +342,13 @@ document.querySelectorAll("#factory-editions .edition-card").forEach((card) => {
     state.shieldHex = ed.shield;
     state.shieldRough = ed.sRough;
     state.seatHex = ed.seat;
+    // Sync active highlight on shield & seat chips
+    document.querySelectorAll("#shield-swatches .chip").forEach((c) => {
+      c.classList.toggle("active", c.dataset.shield.toLowerCase() === ed.shield.toLowerCase());
+    });
+    document.querySelectorAll("#seat-swatches .chip").forEach((c) => {
+      c.classList.toggle("active", c.dataset.seat.toLowerCase() === ed.seat.toLowerCase());
+    });
     applyAllConfig();
   });
 });
