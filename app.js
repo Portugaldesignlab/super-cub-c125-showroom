@@ -445,7 +445,7 @@ gltfLoader.setDRACOLoader(dracoLoader);
 
 const progressBar = document.getElementById("progress-bar");
 gltfLoader.load(
-  "./public/super_cub_c125_showroom.glb?v=20261225d",
+  "./public/super_cub_c125_showroom.glb?v=20261225e",
   (gltf) => {
     cubRoot = gltf.scene;
     scene.add(cubRoot);
