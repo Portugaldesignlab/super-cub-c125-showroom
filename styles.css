@@ -771,250 +771,125 @@ body[data-stage="blueprint"] .stage-btn.active {
   z-index: 10;
 }
 
+
+.mobile-sheet-handle {
+  display: none;
+}
+
 @media (max-width: 860px) {
-  .hud-header { right: 20px; }
+  .hud-header {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    gap: 8px;
+  }
+  .brand {
+    padding: 7px 10px;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+  .brand h1 {
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .subtitle {
+    display: none;
+  }
+  .stage-switcher {
+    padding: 3px;
+  }
+  .stage-btn {
+    padding: 5px 8px;
+    font-size: 10.5px;
+  }
+  .museum-bar {
+    top: 64px;
+    bottom: auto;
+    left: 10px;
+    right: 10px;
+    max-width: none;
+  }
+  .museum-plaque {
+    display: none;
+  }
+  .museum-models {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .museum-models::-webkit-scrollbar {
+    display: none;
+  }
+  .era-btn {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+  .mobile-sheet-handle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 9px 14px 10px;
+    border: none;
+    border-bottom: 1px solid var(--glass-border);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .handle-pill {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(154, 164, 181, 0.45);
+  }
+  .handle-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+  }
+  #mobile-price-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent);
+  }
   .config-dock {
     top: auto;
-    bottom: 12px;
-    left: 12px;
-    right: 12px;
-    width: auto;
-    max-height: 44vh;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-height: 52vh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+    transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .part-search {
-  width: 100%;
-  padding: 8px 10px;
-  border-radius: 9px;
-  border: 1px solid var(--glass-border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 12px;
-  margin-bottom: 8px;
-}
-
-.part-browser {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 360px;
-  overflow-y: auto;
-  padding-right: 2px;
-}
-
-.part-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  text-align: left;
-  padding: 6px 9px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.part-row:hover {
-  border-color: var(--glass-border);
-}
-
-.part-row.active {
-  border-color: var(--accent);
-  background: rgba(204, 24, 32, 0.16);
-}
-
-.part-row small {
-  color: var(--muted);
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-.honda-crest {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.cub-script {
-  font-style: italic;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.repo-link {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  font-weight: 600;
-}
-
-/* Open-Source Heritage Museum Bar */
-.museum-bar {
-  position: fixed;
-  bottom: 58px;
-  left: 20px;
-  max-width: calc(100vw - 380px);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  z-index: 12;
-  pointer-events: none;
-}
-
-.museum-plaque {
-  background: var(--glass);
-  backdrop-filter: blur(18px);
-  border: 1px solid var(--glass-border);
-  border-radius: 14px;
-  padding: 10px 14px;
-  max-width: 440px;
-  pointer-events: auto;
-}
-
-.plaque-year {
-  display: inline-block;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin-bottom: 2px;
-}
-
-.museum-plaque strong {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 700;
-}
-
-.museum-plaque p {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.38;
-  margin-top: 2px;
-}
-
-.museum-models {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  pointer-events: auto;
-}
-
-.era-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 6px 11px;
-  border-radius: 10px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass);
-  backdrop-filter: blur(14px);
-  color: var(--text);
-  font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.era-btn span {
-  font-size: 9.5px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.era-btn:hover {
-  border-color: var(--accent);
-}
-
-.era-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
-.era-btn.active span {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.part-card {
-  position: fixed;
-  top: 90px;
-  left: 20px;
-  width: 310px;
-  background: var(--glass);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  padding: 14px 16px;
-  z-index: 16;
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.38);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.part-card.hidden {
-  opacity: 0;
-  transform: translateY(10px);
-  pointer-events: none;
-}
-
-.part-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.part-card-head h3 {
-  font-size: 13.5px;
-  font-weight: 700;
-}
-
-#pc-close {
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 18px;
-  cursor: pointer;
-}
-
-.pc-sub {
-  font-size: 11px;
-  color: var(--muted);
-  margin: 2px 0 10px;
-}
-
-.pc-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 8px 0 10px;
-  border-top: 1px solid var(--glass-border);
-  border-bottom: 1px solid var(--glass-border);
-  margin-bottom: 10px;
-}
-
-.pc-metrics dt {
-  font-size: 9.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-
-.pc-metrics dd {
-  font-size: 11px;
-  font-weight: 700;
-  margin-top: 2px;
-}
-
-.pc-actions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.hud-footer { display: none; }
+  .config-dock.mobile-collapsed {
+    max-height: 58px;
+  }
+  .config-dock.mobile-collapsed .dock-tabs,
+  .config-dock.mobile-collapsed .tab-panel,
+  .config-dock.mobile-collapsed .build-summary {
+    display: none !important;
+  }
+  .pill, .toggle-btn, .tab-btn, .chip {
+    min-height: 36px;
+  }
+  .part-card {
+    top: 118px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    padding: 10px 12px;
+  }
+  .hud-footer {
+    display: none;
+  }
 }

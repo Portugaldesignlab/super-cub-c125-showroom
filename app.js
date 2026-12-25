@@ -852,6 +852,12 @@ function applyAllConfig() {
   });
   document.getElementById("total-price").textContent = `£${price.toLocaleString()}`;
   document.getElementById("total-weight").textContent = `${weight.toFixed(1)} kg wet · ${allMeshes.length} 3D parts`;
+  const mobileBadge = document.getElementById("mobile-price-badge");
+  const dockEl = document.getElementById("config-dock");
+  if (mobileBadge && dockEl) {
+    const isCollapsed = dockEl.classList.contains("mobile-collapsed");
+    mobileBadge.textContent = `£${price.toLocaleString()} · ${isCollapsed ? "Open ▲" : "Close ▼"}`;
+  }
 
   requestFrame();
 }
@@ -961,6 +967,43 @@ document.querySelectorAll("#museum-models .era-btn").forEach((btn) => {
     applyAllConfig();
     populatePartBrowser(document.getElementById("part-search")?.value || "");
   });
+});
+
+// --- Mobile Bottom Sheet Toggle & Smart Framing ---
+const configDock = document.getElementById("config-dock");
+const mobileToggle = document.getElementById("mobile-sheet-toggle");
+
+function updateMobileCameraFraming() {
+  const isMobile = window.innerWidth <= 860;
+  if (!isMobile) {
+    camera.fov = 35;
+    camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+    requestFrame();
+    return;
+  }
+  // Slightly wider FOV on portrait phones so the full motorcycle fits comfortably side-to-side!
+  camera.fov = 44;
+  const open = configDock && !configDock.classList.contains("mobile-collapsed");
+  // When the mobile drawer is expanded, shift the 3D framing upward so the bike sits cleanly above the sheet!
+  if (open) {
+    const h = window.innerHeight;
+    const w = window.innerWidth;
+    camera.setViewOffset(w, h, 0, Math.round(h * 0.19), w, h);
+  } else {
+    camera.clearViewOffset();
+  }
+  camera.updateProjectionMatrix();
+  requestFrame();
+}
+
+mobileToggle?.addEventListener("click", () => {
+  const collapsed = configDock.classList.toggle("mobile-collapsed");
+  mobileToggle.setAttribute("aria-expanded", String(!collapsed));
+  const priceTxt = document.getElementById("total-price")?.textContent || "£4,134";
+  const badge = document.getElementById("mobile-price-badge");
+  if (badge) badge.textContent = `${priceTxt} · ${collapsed ? "Open ▲" : "Close ▼"}`;
+  updateMobileCameraFraming();
 });
 
 // --- UI Event Wiring ---
@@ -1313,10 +1356,10 @@ new IntersectionObserver(([e]) => { stageVisible = e.isIntersecting; syncLoop();
 document.addEventListener("visibilitychange", syncLoop);
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  requestFrame();
+  updateMobileCameraFraming();
 });
+updateMobileCameraFraming();
 
 function animate() {
   rafId = requestAnimationFrame(animate);

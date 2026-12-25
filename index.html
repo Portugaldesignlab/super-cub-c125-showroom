@@ -113,8 +113,15 @@
     </div>
   </nav>
 
-  <!-- Right Showroom Configurator Dock -->
-  <aside class="config-dock" aria-label="Super Cub C125 Customizer">
+  <!-- Right Showroom Configurator Dock (Collapsible Bottom Sheet on Mobile!) -->
+  <aside class="config-dock mobile-collapsed" id="config-dock" aria-label="Super Cub C125 Customizer">
+    <button class="mobile-sheet-handle" id="mobile-sheet-toggle" aria-expanded="false" aria-label="Toggle customizer drawer">
+      <span class="handle-pill"></span>
+      <span class="handle-row">
+        <strong id="mobile-sheet-label">Customize Super Cub</strong>
+        <span id="mobile-price-badge">£4,134 · Open ▲</span>
+      </span>
+    </button>
     <div class="dock-tabs" role="tablist">
       <button class="tab-btn active" data-tab="editions" role="tab">Colors</button>
       <button class="tab-btn" data-tab="accessories" role="tab">Parts+</button>
