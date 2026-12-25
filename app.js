@@ -125,7 +125,9 @@ const state = {
     Acc_SideSaddlebag: false,
     Acc_RearTopBox: false,
   },
-  lightsOn: true,
+  headlightOn: true,
+  taillightOn: true,
+  blinkersOn: false,
   spinWheels: false,
   turntable: false,
   teardown: 0,
@@ -243,6 +245,17 @@ const fillLight = new THREE.DirectionalLight(0xeef4ff, 0.55);
 fillLight.position.set(-1.2, 1.4, 2.8);
 scene.add(fillLight);
 
+// Real 3D Motorcycle LED SpotLight (Headlight beam) & Tail Light Glow PointLight
+const headlightSpot = new THREE.SpotLight(0xf2f7ff, 5.5, 5.5, Math.PI * 0.28, 0.65, 1.4);
+headlightSpot.position.set(0.50, 0.90, 0.0);
+headlightSpot.target.position.set(2.4, 0.05, 0.0);
+scene.add(headlightSpot);
+scene.add(headlightSpot.target);
+
+const taillightGlow = new THREE.PointLight(0xff1e24, 1.8, 1.6, 2.0);
+taillightGlow.position.set(-0.96, 0.55, 0.0);
+scene.add(taillightGlow);
+
 // Soft radial automotive floor light pool + crisp contact shadow
 const poolCanvas = document.createElement("canvas");
 poolCanvas.width = 512;
@@ -282,6 +295,8 @@ const matRefs = {
   Machined_Alloy_Wheel: [],
   Headlight_LED: [],
   Taillight_Red: [],
+  TurnSignal_Amber: [],
+  Speedo_Face: [],
 };
 const clayMat = new THREE.MeshStandardMaterial({ color: 0xc9d4e0, roughness: 0.85, metalness: 0.0, vertexColors: true });
 const ghostMat = new THREE.MeshPhysicalMaterial({
@@ -369,20 +384,44 @@ function upgradeToPhysicalMaterial(srcMat, meshName, hasColorAttr) {
     phys.depthWrite = false;
     phys.vertexColors = false;
   } else if (name === "Brake_Disc") {
-    phys.map = pbrMaps.brakeDisc;
-    phys.metalness = 0.94;
-    phys.roughness = 0.24;
+    phys.normalMap = pbrMaps.brushedN;
+    phys.normalScale = new THREE.Vector2(0.18, 0.18);
+    phys.metalness = 0.96;
+    phys.roughness = 0.22;
   } else if (name === "Speedo_Face") {
     phys.map = pbrMaps.speedoDial;
     phys.emissiveMap = pbrMaps.speedoDial;
     phys.emissive = new THREE.Color(0xffffff);
-    phys.emissiveIntensity = 0.55;
-    phys.roughness = 0.18;
+    phys.emissiveIntensity = 0.65;
+    phys.roughness = 0.16;
+    phys.clearcoat = 1.0;
+    phys.vertexColors = false;
+  } else if (name === "Taillight_Red") {
+    phys.transmission = 0.62;
+    phys.ior = 1.49;
+    phys.thickness = 0.015;
+    phys.clearcoat = 1.0;
+    phys.clearcoatRoughness = 0.03;
+    phys.roughness = 0.08;
+    phys.emissive = new THREE.Color(0xff1418);
+    phys.emissiveIntensity = 2.8;
+    phys.vertexColors = false;
+  } else if (name === "TurnSignal_Amber") {
+    phys.transmission = 0.68;
+    phys.ior = 1.49;
+    phys.thickness = 0.012;
+    phys.clearcoat = 1.0;
+    phys.clearcoatRoughness = 0.04;
+    phys.roughness = 0.10;
+    phys.emissive = new THREE.Color(0xff8c00);
+    phys.emissiveIntensity = 0.0;
     phys.vertexColors = false;
   } else if (name === "Glass_Clear") {
+    phys.transmission = 0.94;
     phys.transparent = true;
-    phys.opacity = 0.16;
-    phys.roughness = 0.03;
+    phys.opacity = 0.22;
+    phys.ior = 1.50;
+    phys.roughness = 0.02;
     phys.clearcoat = 1.0;
     phys.vertexColors = false;
   }
@@ -438,6 +477,8 @@ gltfLoader.load(
             if (m.name === "Seat_Silver_Trim") matRefs.Seat_Silver_Trim.push(m);
             if (m.name === "Headlight_LED") matRefs.Headlight_LED.push(m);
             if (m.name === "Taillight_Red") matRefs.Taillight_Red.push(m);
+            if (m.name === "TurnSignal_Amber") matRefs.TurnSignal_Amber.push(m);
+            if (m.name === "Speedo_Face") matRefs.Speedo_Face.push(m);
           }
           phys = upgradedCache.get(cacheKey);
         }
@@ -743,9 +784,17 @@ function applyAllConfig() {
     if (grp) grp.visible = enabled;
   }
 
-  // 3. LED Lights
-  matRefs.Headlight_LED.forEach((m) => (m.emissiveIntensity = state.lightsOn ? 4.2 : 0.0));
-  matRefs.Taillight_Red.forEach((m) => (m.emissiveIntensity = state.lightsOn ? 2.6 : 0.0));
+  // 3. Individual Motorcycle LED Lights (Headlight + SpotLight, Tail/Brake + PointLight, Speedo, Blinkers)
+  matRefs.Headlight_LED.forEach((m) => (m.emissiveIntensity = state.headlightOn ? 5.0 : 0.0));
+  matRefs.Speedo_Face.forEach((m) => (m.emissiveIntensity = state.headlightOn ? 0.65 : 0.05));
+  headlightSpot.visible = state.headlightOn && state.env !== "blueprint";
+
+  matRefs.Taillight_Red.forEach((m) => (m.emissiveIntensity = state.taillightOn ? 3.2 : 0.0));
+  taillightGlow.visible = state.taillightOn && state.env !== "blueprint";
+
+  if (!state.blinkersOn) {
+    matRefs.TurnSignal_Amber.forEach((m) => (m.emissiveIntensity = 0.0));
+  }
 
   // 4. Showroom Environment & Studio HDRI Switch
   document.body.dataset.stage = state.env;
@@ -1105,12 +1154,28 @@ document.querySelectorAll("#export-renders .pill").forEach((btn) => {
   btn.addEventListener("click", () => exportHighResRender(btn.dataset.export));
 });
 
-// Toggles
-const btnLights = document.getElementById("btn-lights");
-btnLights.addEventListener("click", () => {
-  state.lightsOn = !state.lightsOn;
-  btnLights.classList.toggle("active", state.lightsOn);
-  btnLights.textContent = `LED Lights: ${state.lightsOn ? "ON" : "OFF"}`;
+// Individual Translucent LED Light Toggles
+const btnHeadlight = document.getElementById("btn-headlight");
+btnHeadlight?.addEventListener("click", () => {
+  state.headlightOn = !state.headlightOn;
+  btnHeadlight.classList.toggle("active", state.headlightOn);
+  btnHeadlight.textContent = `Headlight: ${state.headlightOn ? "ON" : "OFF"}`;
+  applyAllConfig();
+});
+
+const btnTaillight = document.getElementById("btn-taillight");
+btnTaillight?.addEventListener("click", () => {
+  state.taillightOn = !state.taillightOn;
+  btnTaillight.classList.toggle("active", state.taillightOn);
+  btnTaillight.textContent = `Tail / Brake: ${state.taillightOn ? "ON" : "OFF"}`;
+  applyAllConfig();
+});
+
+const btnBlinkers = document.getElementById("btn-blinkers");
+btnBlinkers?.addEventListener("click", () => {
+  state.blinkersOn = !state.blinkersOn;
+  btnBlinkers.classList.toggle("active", state.blinkersOn);
+  btnBlinkers.textContent = `Hazards: ${state.blinkersOn ? "ON" : "OFF"}`;
   applyAllConfig();
 });
 
@@ -1253,6 +1318,12 @@ function animate() {
     const wRear = groups.get("Group_Wheel_Rear");
     if (wFront) wFront.rotation.z -= dt * 5.2;
     if (wRear) wRear.rotation.z -= dt * 5.2;
+    needsRender = true;
+  }
+
+  if (state.blinkersOn) {
+    const pulse = Math.sin(performance.now() * 0.008) > 0 ? 4.5 : 0.0;
+    matRefs.TurnSignal_Amber.forEach((m) => (m.emissiveIntensity = pulse));
     needsRender = true;
   }
 
