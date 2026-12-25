@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+.vercel/
+public/super_cub_c125.glb
+public/super_cub_c125_baked.glb
+public/manifest.json

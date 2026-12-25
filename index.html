@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Honda Super Cub C125 (JA58) — 3D Showroom & Customizer</title>
+  <meta name="description" content="Interactive 3D showroom and configurator for the Honda Super Cub C125 (JA58). Customize official factory colors, seats, wheels, exhaust, and genuine Honda accessories." />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-stage="dark">
+  <div id="stage" aria-label="Interactive 3D Honda Super Cub C125 Showroom">
+    <canvas id="webgl"></canvas>
+    <div id="loading" class="loading-overlay">
+      <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
+      <p id="loading-text">Loading Honda Super Cub C125 (JA58 · 242 parts)…</p>
+    </div>
+  </div>
+
+  <!-- Top Showroom Header -->
+  <header class="hud-header">
+    <div class="brand">
+      <span class="wing-badge">HONDA</span>
+      <div>
+        <h1>Super Cub C125 <span class="model-tag">JA58</span></h1>
+        <p class="subtitle">124cc SOHC Air-Cooled · 4-Speed Semi-Auto · Interactive Showroom</p>
+      </div>
+    </div>
+
+    <div class="stage-switcher" role="group" aria-label="Showroom Environment">
+      <button class="stage-btn active" data-env="dark">Dark Atelier</button>
+      <button class="stage-btn" data-env="gallery">Honda Gallery</button>
+      <button class="stage-btn" data-env="blueprint">CAD Blueprint</button>
+    </div>
+  </header>
+
+  <!-- Right Showroom Configurator Dock -->
+  <aside class="config-dock" aria-label="Super Cub C125 Customizer">
+    <div class="dock-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="editions" role="tab">Colors</button>
+      <button class="tab-btn" data-tab="accessories" role="tab">Accessories</button>
+      <button class="tab-btn" data-tab="engineering" role="tab">Engineering</button>
+    </div>
+
+    <!-- TAB 1: Factory Editions & Bespoke Paint -->
+    <div class="tab-panel active" id="tab-editions">
+      <section class="panel-group">
+        <h2>Official Honda Editions</h2>
+        <div class="edition-grid" id="factory-editions">
+          <button class="edition-card active" data-edition="silver">
+            <span class="dual-dot" style="--c1:#c4c9cf;--c2:#6a341c"></span>
+            <div><strong>Pearl Bosphorus Silver</strong><small>Cream Shield · Saddle Brown</small></div>
+          </button>
+          <button class="edition-card" data-edition="blue">
+            <span class="dual-dot" style="--c1:#1e4785;--c2:#a61b22"></span>
+            <div><strong>Pearl Bosphorus Blue</strong><small>1958 Tribute · Heritage Red</small></div>
+          </button>
+          <button class="edition-card" data-edition="red">
+            <span class="dual-dot" style="--c1:#a91822;--c2:#5c2d18"></span>
+            <div><strong>Pearl Nebula Red</strong><small>Cream Shield · Brown Saddle</small></div>
+          </button>
+          <button class="edition-card" data-edition="mattegrey">
+            <span class="dual-dot" style="--c1:#3a3e44;--c2:#a61b22"></span>
+            <div><strong>Matte Axis Grey Metallic</strong><small>Stealth Shield · Red Saddle</small></div>
+          </button>
+          <button class="edition-card" data-edition="cadet">
+            <span class="dual-dot" style="--c1:#9ea7ad;--c2:#3f434a"></span>
+            <div><strong>Pearl Cadet Grey</strong><small>Warm White · Charcoal Seat</small></div>
+          </button>
+          <button class="edition-card" data-edition="niltava">
+            <span class="dual-dot" style="--c1:#1d2f52;--c2:#996638"></span>
+            <div><strong>Pearl Niltava Blue</strong><small>Cream Shield · Vintage Tan</small></div>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel-group">
+        <h2>Leg Shield & Side Covers</h2>
+        <div class="chip-row" id="shield-swatches">
+          <button class="chip active" data-shield="#ebe8d8" data-rough="0.16" style="--sw:#ebe8d8">Cream</button>
+          <button class="chip" data-shield="#f5f6f8" data-rough="0.15" style="--sw:#f5f6f8">Shasta White</button>
+          <button class="chip" data-shield="#232529" data-rough="0.42" style="--sw:#232529">Matte Black</button>
+          <button class="chip" data-shield="match" data-rough="0.20" style="--sw:conic-gradient(#c4c9cf,#1e4785,#a91822)">Match Body</button>
+        </div>
+      </section>
+
+      <section class="panel-group">
+        <h2>Saddle Leather</h2>
+        <div class="chip-row" id="seat-swatches">
+          <button class="chip active" data-seat="#582a16" style="--sw:#582a16">Saddle Brown</button>
+          <button class="chip" data-seat="#9e1920" style="--sw:#9e1920">Heritage Red</button>
+          <button class="chip" data-seat="#1e2024" style="--sw:#1e2024">Obsidian</button>
+          <button class="chip" data-seat="#9a6434" style="--sw:#9a6434">Vintage Tan</button>
+          <button class="chip" data-seat="#454a52" style="--sw:#454a52">Two-Tone Grey</button>
+        </div>
+      </section>
+
+      <section class="panel-group">
+        <h2>17" Alloy Wheel Finish</h2>
+        <div class="chip-row" id="wheel-swatches">
+          <button class="chip active" data-wheel="#d4d8dd" data-metal="0.92" data-rough="0.18" style="--sw:#d4d8dd">Machined</button>
+          <button class="chip" data-wheel="#1d1f24" data-metal="0.72" data-rough="0.22" style="--sw:#1d1f24">Gloss Black</button>
+          <button class="chip" data-wheel="#c69e52" data-metal="0.88" data-rough="0.22" style="--sw:#c69e52">Heritage Gold</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: Genuine Honda Accessories & Performance Variants -->
+    <div class="tab-panel" id="tab-accessories">
+      <section class="panel-group">
+        <h2>Exhaust System</h2>
+        <div class="seg-grid" id="exhaust-select">
+          <button class="pill active" data-exhaust="oem">OEM Chrome (£0)</button>
+          <button class="pill" data-exhaust="sport">Scrambler Sport (+£390)</button>
+        </div>
+      </section>
+
+      <section class="panel-group">
+        <h2>Genuine Honda Accessories</h2>
+        <div class="acc-list" id="accessory-list">
+          <label class="acc-item">
+            <input type="checkbox" data-acc="Acc_PillionKit" data-price="185" data-weight="2.4" checked />
+            <div class="acc-info"><strong>Two-Up Pillion Seat & Pegs</strong><small>Color-matched passenger pad & alloy pegs</small></div>
+            <span class="acc-price">+£185</span>
+          </label>
+          <label class="acc-item">
+            <input type="checkbox" data-acc="Acc_Windscreen" data-price="165" data-weight="1.8" />
+            <div class="acc-info"><strong>Tall Retro Windscreen</strong><small>Clear polycarbonate shield + chrome stays</small></div>
+            <span class="acc-price">+£165</span>
+          </label>
+          <label class="acc-item">
+            <input type="checkbox" data-acc="Acc_FrontCarrier" data-price="110" data-weight="1.2" />
+            <div class="acc-info"><strong>Chrome Front Carrier</strong><small>Tubular front rack above fender</small></div>
+            <span class="acc-price">+£110</span>
+          </label>
+          <label class="acc-item">
+            <input type="checkbox" data-acc="Acc_FrontBasket" data-price="85" data-weight="1.5" />
+            <div class="acc-info"><strong>Vintage Wire Front Basket</strong><small>Japanese Cub chrome delivery basket</small></div>
+            <span class="acc-price">+£85</span>
+          </label>
+          <label class="acc-item">
+            <input type="checkbox" data-acc="Acc_SideSaddlebag" data-price="240" data-weight="2.1" />
+            <div class="acc-info"><strong>Heritage Leather Saddlebag</strong><small>Left-side stitched bag + chrome guard stay</small></div>
+            <span class="acc-price">+£240</span>
+          </label>
+          <label class="acc-item">
+            <input type="checkbox" data-acc="Acc_RearTopBox" data-price="295" data-weight="3.4" />
+            <div class="acc-info"><strong>Retro Touring Top Box</strong><small>Body-matched case (replaces pillion pad)</small></div>
+            <span class="acc-price">+£295</span>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 3: JA58E Engineering & Camera Inspection -->
+    <div class="tab-panel" id="tab-engineering">
+      <section class="panel-group">
+        <h2>Camera Inspection</h2>
+        <div class="preset-grid" id="camera-presets">
+          <button class="pill active" data-cam="hero">3/4 Showroom</button>
+          <button class="pill" data-cam="engine">JA58E Engine</button>
+          <button class="pill" data-cam="side">Right Profile</button>
+          <button class="pill" data-cam="left">Chain Case</button>
+          <button class="pill" data-cam="cockpit">Cockpit & Dial</button>
+          <button class="pill" data-cam="brake">220mm ABS Disc</button>
+        </div>
+      </section>
+
+      <section class="panel-group">
+        <div class="slider-header">
+          <h2>Exploded Engineering Teardown</h2>
+          <span id="teardown-val">0%</span>
+        </div>
+        <input type="range" id="teardown-slider" min="0" max="100" value="0" />
+      </section>
+
+      <section class="panel-group toggles">
+        <button class="toggle-btn active" id="btn-lights">LED Lights: ON</button>
+        <button class="toggle-btn" id="btn-spin">Spin 17" Wheels: OFF</button>
+        <button class="toggle-btn" id="btn-turntable">Showroom Turntable: OFF</button>
+      </section>
+
+      <section class="panel-group">
+        <h2>JA58E Technical Specifications</h2>
+        <dl class="tech-specs">
+          <div><dt>Engine</dt><dd>124cc SOHC 2-Valve Air-Cooled</dd></div>
+          <div><dt>Bore × Stroke</dt><dd>50.0 × 63.1 mm (10.0:1)</dd></div>
+          <div><dt>Fuel System</dt><dd>PGM-FI Electronic Injection</dd></div>
+          <div><dt>Transmission</dt><dd>4-Speed Semi-Auto Centrifugal</dd></div>
+          <div><dt>Front Brake</dt><dd>220mm Hydraulic Disc + ABS</dd></div>
+          <div><dt>Rear Brake</dt><dd>110mm Mechanical Drum + Rod</dd></div>
+          <div><dt>Wheelbase</dt><dd>1,245 mm · 780 mm Seat</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <!-- Live Build Price & Share Bar -->
+    <div class="build-summary">
+      <div>
+        <span class="price-label">Configured MSRP</span>
+        <strong id="total-price">£4,134</strong>
+        <small id="total-weight">111.4 kg wet · 242 3D parts</small>
+      </div>
+      <button id="btn-share" class="share-btn">Share Build</button>
+    </div>
+  </aside>
+
+  <!-- Bottom Part Inspector Pill -->
+  <footer class="hud-footer">
+    <span id="part-readout">Drag to orbit · Scroll to zoom · Click any component to inspect</span>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
