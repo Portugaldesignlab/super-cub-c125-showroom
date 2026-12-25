@@ -569,11 +569,12 @@ function computePartExplodeVector(mesh) {
     if (n.includes("SideCoverLatch")) return new THREE.Vector3(0.0, 0.0, lat * 0.34);
     if (n.includes("SideCoverGasket")) return new THREE.Vector3(0.0, 0.0, lat * 0.18);
     if (n.includes("SideCover")) return new THREE.Vector3(0.0, 0.0, lat * 0.26);
-    if (n.includes("Chassis_FuelCap")) return new THREE.Vector3(0.0, 0.22, 0.0);
-    if (n.includes("Chassis_FuelTank")) return new THREE.Vector3(0.0, 0.14, 0.0);
-    if (n.includes("Chassis_Battery")) return new THREE.Vector3(0.0, 0.0, 0.16);
-    if (n.includes("RearFender")) return new THREE.Vector3(-0.14, 0.04, 0.0);
-    return new THREE.Vector3(0.0, 0.0, 0.0); // Monocoque hull & backbone tube stay as structural anchor!
+    if (n.includes("Chassis_FuelCap")) return new THREE.Vector3(0.0, 0.28, 0.0);
+    if (n.includes("Chassis_FuelTank")) return new THREE.Vector3(0.0, 0.18, 0.0);
+    if (n.includes("Chassis_Battery")) return new THREE.Vector3(0.0, 0.0, 0.18);
+    if (n.includes("Body_MonocoqueHull")) return new THREE.Vector3(0.0, 0.11, 0.0);
+    if (n.includes("RearFender")) return new THREE.Vector3(-0.16, 0.06, 0.0);
+    return new THREE.Vector3(0.0, 0.0, 0.0); // Welded steel backbone frame, headtube & cradle stay as structural anchor!
   }
   // Seats & Rack (vertical layers)
   if (g === "Group_Seats_Rack") {
