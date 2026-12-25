@@ -120,6 +120,8 @@ const pbrMaps = {
   brushedR:    loadPBRTex("brushed_alloy_roughness.png", 6),
   castN:       loadPBRTex("cast_aluminum_normal.png", 8),
   rubberN:     loadPBRTex("rubber_tire_normal.png", 10),
+  brakeDisc:   loadPBRTex("brake_disc_pattern.png", 1),
+  speedoDial:  loadPBRTex("speedo_dial.png", 1),
 };
 
 // --- Camera & OrbitControls ---
@@ -282,6 +284,17 @@ function upgradeToPhysicalMaterial(srcMat, meshName, hasColorAttr) {
     phys.clearcoat = 1.0;
     phys.depthWrite = false;
     phys.vertexColors = false;
+  } else if (name === "Brake_Disc") {
+    phys.map = pbrMaps.brakeDisc;
+    phys.metalness = 0.94;
+    phys.roughness = 0.24;
+  } else if (name === "Speedo_Face") {
+    phys.map = pbrMaps.speedoDial;
+    phys.emissiveMap = pbrMaps.speedoDial;
+    phys.emissive = new THREE.Color(0xffffff);
+    phys.emissiveIntensity = 0.55;
+    phys.roughness = 0.18;
+    phys.vertexColors = false;
   } else if (name === "Glass_Clear") {
     phys.transparent = true;
     phys.opacity = 0.16;
@@ -423,20 +436,35 @@ function computePartExplodeVector(mesh) {
     if (n.includes("Rack_")) return new THREE.Vector3(-0.12, 0.20, 0.0);
     return new THREE.Vector3(0.0, 0.24, 0.0);
   }
-  // JA58E Engine, Drivetrain, Shocks & Brakes (true 6-axis mechanical teardown!)
+  // JA58E Engine, Drivetrain, Chain, Sprockets, Shocks & Brakes (staggered 6-axis manufacturing explosion!)
   if (g === "Group_Drivetrain") {
-    if (n.includes("Shock_")) return new THREE.Vector3(-0.12, 0.04, lat * 0.26);
-    if (n.includes("ChainCase") || n.includes("ChainInspection")) return new THREE.Vector3(-0.14, -0.06, -0.30);
+    if (n.includes("Shock_Mount")) return new THREE.Vector3(-0.14, 0.06, lat * 0.38);
+    if (n.includes("Shock_Spring")) return new THREE.Vector3(-0.14, 0.02, lat * 0.32);
+    if (n.includes("Shock_")) return new THREE.Vector3(-0.14, 0.06, lat * 0.24);
+    // Left-side enclosed chain case slides furthest left (-Z), revealing chain, sprockets & bolts!
+    if (n.includes("ChainInspection")) return new THREE.Vector3(-0.14, -0.06, -0.52);
+    if (n.includes("ChainCase")) return new THREE.Vector3(-0.14, -0.06, -0.44);
+    if (n.includes("RollerChain")) return new THREE.Vector3(-0.14, -0.06, -0.28);
+    if (n.includes("RearSprocketBolt")) return new THREE.Vector3(-0.14, -0.06, -0.24);
+    if (n.includes("Sprocket")) return new THREE.Vector3(-0.14, -0.06, -0.18);
     if (n.includes("Swingarm")) return new THREE.Vector3(-0.14, -0.08, 0.14);
-    if (n.includes("Brake_Rear")) return new THREE.Vector3(-0.10, -0.14, 0.24);
-    if (n.includes("Clutch") || n.includes("OilDipstick")) return new THREE.Vector3(0.0, -0.12, 0.24);
-    if (n.includes("Stator") || n.includes("TimingPlug")) return new THREE.Vector3(0.0, -0.12, -0.24);
-    if (n.includes("HeadFin") || n.includes("HeadFront") || n.includes("ValveCap") || n.includes("CamCover"))
-      return new THREE.Vector3(0.24, -0.10, 0.0);
-    if (n.includes("BarrelFin") || n.includes("CylinderCore")) return new THREE.Vector3(0.14, -0.10, 0.0);
-    if (n.includes("SparkPlug")) return new THREE.Vector3(0.24, -0.08, 0.16);
-    if (n.includes("PGMFI") || n.includes("Starter")) return new THREE.Vector3(0.08, 0.10, 0.0);
-    if (n.includes("Controls_")) return new THREE.Vector3(0.0, -0.24, lat * 0.12);
+    if (n.includes("Brake_Rear")) return new THREE.Vector3(-0.10, -0.14, 0.26);
+    // Staggered right clutch disassembly: Bolts -> Washers -> Cap -> Cover -> Gasket -> Crankcase!
+    if (n.includes("ClutchBoltWasher")) return new THREE.Vector3(0.0, -0.12, 0.36);
+    if (n.includes("ClutchBolt")) return new THREE.Vector3(0.0, -0.12, 0.44);
+    if (n.includes("ClutchCap")) return new THREE.Vector3(0.0, -0.12, 0.34);
+    if (n.includes("OilDipstick") || n.includes("OilSight")) return new THREE.Vector3(0.0, -0.08, 0.34);
+    if (n.includes("ClutchCover")) return new THREE.Vector3(0.0, -0.12, 0.24);
+    if (n.includes("ClutchGasket")) return new THREE.Vector3(0.0, -0.12, 0.14);
+    if (n.includes("Stator") || n.includes("TimingPlug")) return new THREE.Vector3(0.0, -0.12, -0.26);
+    if (n.includes("HeadFront")) return new THREE.Vector3(0.36, -0.10, 0.0);
+    if (n.includes("HeadFin") || n.includes("ValveCap") || n.includes("CamCover"))
+      return new THREE.Vector3(0.26, -0.10, 0.0);
+    if (n.includes("BarrelFin") || n.includes("CylinderCore")) return new THREE.Vector3(0.16, -0.10, 0.0);
+    if (n.includes("SparkPlug")) return new THREE.Vector3(0.26, -0.08, 0.22);
+    if (n.includes("PGMFI") || n.includes("Starter")) return new THREE.Vector3(0.08, 0.12, 0.0);
+    if (n.includes("RiderPegEndCap")) return new THREE.Vector3(0.0, -0.24, lat * 0.26);
+    if (n.includes("Controls_")) return new THREE.Vector3(0.0, -0.24, lat * 0.16);
     return new THREE.Vector3(0.0, -0.14, 0.0);
   }
   // Exhaust Systems (right & down, heat shield pops further right)
@@ -642,7 +670,7 @@ function applyAllConfig() {
     }
   });
   document.getElementById("total-price").textContent = `£${price.toLocaleString()}`;
-  document.getElementById("total-weight").textContent = `${weight.toFixed(1)} kg wet · 242 3D parts`;
+  document.getElementById("total-weight").textContent = `${weight.toFixed(1)} kg wet · ${allMeshes.length} 3D parts`;
 
   requestFrame();
 }
