@@ -1,44 +1,44 @@
 {
   "model": "public/super_cub_c125_showroom.glb",
   "model_code": "JA58 / 2025 Honda Super Cub C125",
-  "total_parts": 464,
-  "total_tris": 147960,
+  "total_parts": 483,
+  "total_tris": 174492,
   "groups": {
     "Group_Wheel_Front": {
       "parts": 35,
-      "tris": 13176
+      "tris": 13464
     },
     "Group_Cockpit": {
       "parts": 108,
-      "tris": 11984
+      "tris": 13328
     },
     "Group_Bodywork": {
-      "parts": 55,
-      "tris": 66760
+      "parts": 69,
+      "tris": 70516
     },
     "Group_Seats_Rack": {
-      "parts": 21,
-      "tris": 15592
+      "parts": 19,
+      "tris": 27184
     },
     "Group_Drivetrain": {
       "parts": 132,
-      "tris": 13764
+      "tris": 15972
     },
     "Group_Wheel_Rear": {
       "parts": 17,
-      "tris": 10320
+      "tris": 10416
     },
     "Group_Rear_Lighting": {
       "parts": 24,
-      "tris": 1760
+      "tris": 2720
     },
     "Acc_PillionKit": {
-      "parts": 5,
-      "tris": 4804
+      "parts": 6,
+      "tris": 6980
     },
     "Variant_Exhaust_OEM": {
       "parts": 10,
-      "tris": 1176
+      "tris": 1272
     },
     "Variant_Exhaust_Sport": {
       "parts": 5,
@@ -58,11 +58,11 @@
     },
     "Acc_SideSaddlebag": {
       "parts": 7,
-      "tris": 628
+      "tris": 1204
     },
     "Acc_RearTopBox": {
-      "parts": 4,
-      "tris": 368
+      "parts": 10,
+      "tris": 3808
     }
   },
   "core_sections_order": [
