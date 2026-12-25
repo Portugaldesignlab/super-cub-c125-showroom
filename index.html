@@ -45,8 +45,9 @@
   <aside class="config-dock" aria-label="Super Cub C125 Customizer">
     <div class="dock-tabs" role="tablist">
       <button class="tab-btn active" data-tab="editions" role="tab">Colors</button>
-      <button class="tab-btn" data-tab="accessories" role="tab">Accessories</button>
-      <button class="tab-btn" data-tab="engineering" role="tab">Engineering</button>
+      <button class="tab-btn" data-tab="accessories" role="tab">Parts+</button>
+      <button class="tab-btn" data-tab="inspector" role="tab">Inspect</button>
+      <button class="tab-btn" data-tab="engineering" role="tab">Studio</button>
     </div>
 
     <!-- TAB 1: Factory Editions & Bespoke Paint -->
@@ -159,7 +160,28 @@
       </section>
     </div>
 
-    <!-- TAB 3: JA58E Engineering & Camera Inspection -->
+    <!-- TAB 3: Full 242-Part Browser & Detail Inspector -->
+    <div class="tab-panel" id="tab-inspector">
+      <section class="panel-group">
+        <div class="slider-header">
+          <h2>Multi-Axis Exploded View</h2>
+          <span id="teardown-val">0%</span>
+        </div>
+        <input type="range" id="teardown-slider" min="0" max="100" value="0" />
+        <div class="seg-grid" id="explode-mode" style="margin-top:8px">
+          <button class="pill active" data-exmode="multiaxis">6-Axis CAD</button>
+          <button class="pill" data-exmode="linear">Linear X</button>
+        </div>
+      </section>
+
+      <section class="panel-group">
+        <h2>Inspect All 242 Components</h2>
+        <input type="search" id="part-search" class="part-search" placeholder="Filter parts (e.g. Engine, Brake, Exhaust, Fork)…" />
+        <div class="part-browser" id="part-browser"></div>
+      </section>
+    </div>
+
+    <!-- TAB 4: JA58E Engineering, HDRI Lighting & 2K/4K/8K Export -->
     <div class="tab-panel" id="tab-engineering">
       <section class="panel-group">
         <h2>Camera Inspection</h2>
@@ -175,14 +197,25 @@
 
       <section class="panel-group">
         <div class="slider-header">
-          <h2>Exploded Engineering Teardown</h2>
-          <span id="teardown-val">0%</span>
+          <h2>Studio HDRI Intensity</h2>
+          <span id="hdri-val">1.15</span>
         </div>
-        <input type="range" id="teardown-slider" min="0" max="100" value="0" />
+        <input type="range" id="hdri-slider" min="40" max="200" value="115" />
+      </section>
+
+      <section class="panel-group">
+        <h2>Export High-Res Studio Render</h2>
+        <div class="export-grid" id="export-renders">
+          <button class="pill" data-export="2k">2K PNG</button>
+          <button class="pill" data-export="4k">4K PNG</button>
+          <button class="pill" data-export="8k">8K PNG</button>
+        </div>
+        <p class="export-hint" id="export-status">Tiled AgX + HDRI + 4K PBR capture (up to 7680×4320)</p>
       </section>
 
       <section class="panel-group toggles">
         <button class="toggle-btn active" id="btn-lights">LED Lights: ON</button>
+        <button class="toggle-btn active" id="btn-ao">Baked Contact AO: ON</button>
         <button class="toggle-btn" id="btn-spin">Spin 17" Wheels: OFF</button>
         <button class="toggle-btn" id="btn-turntable">Showroom Turntable: OFF</button>
       </section>
@@ -211,6 +244,25 @@
       <button id="btn-share" class="share-btn">Share Build</button>
     </div>
   </aside>
+
+  <!-- Floating Part Detail & Isolation Card -->
+  <section id="part-card" class="part-card hidden" aria-live="polite">
+    <div class="part-card-head">
+      <h3 id="pc-name">Component</h3>
+      <button id="pc-close" aria-label="Close inspector">×</button>
+    </div>
+    <p id="pc-group" class="pc-sub">Assembly Group</p>
+    <dl class="pc-metrics">
+      <div><dt>Material</dt><dd id="pc-mat">—</dd></div>
+      <div><dt>Triangles</dt><dd id="pc-tris">—</dd></div>
+      <div><dt>Dimensions</dt><dd id="pc-dims">—</dd></div>
+    </dl>
+    <div class="pc-actions">
+      <button id="pc-isolate" class="pill">Isolate Part</button>
+      <button id="pc-focus" class="pill">Zoom Detail</button>
+      <button id="pc-reset" class="pill">Show All</button>
+    </div>
+  </section>
 
   <!-- Bottom Part Inspector Pill -->
   <footer class="hud-footer">

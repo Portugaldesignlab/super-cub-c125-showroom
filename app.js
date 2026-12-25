@@ -2,16 +2,17 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 // --- Official 2024–2025 Honda Super Cub C125 Factory Editions ---
 const FACTORY_EDITIONS = {
-  silver:    { body: "#b8bec5", metal: 0.78, rough: 0.20, shield: "#ebe8d8", sRough: 0.16, seat: "#582a16", bolster: "#b5b9be" },
-  blue:      { body: "#1d4685", metal: 0.70, rough: 0.18, shield: "#f5f6f8", sRough: 0.15, seat: "#9e1920", bolster: "#eceef2" },
-  red:       { body: "#a61822", metal: 0.68, rough: 0.18, shield: "#ebe8d8", sRough: 0.16, seat: "#582a16", bolster: "#d6d9de" },
+  silver:    { body: "#b8bec5", metal: 0.78, rough: 0.19, shield: "#ebe8d8", sRough: 0.14, seat: "#582a16", bolster: "#b5b9be" },
+  blue:      { body: "#1d4685", metal: 0.72, rough: 0.17, shield: "#f5f6f8", sRough: 0.14, seat: "#9e1920", bolster: "#eceef2" },
+  red:       { body: "#a61822", metal: 0.68, rough: 0.17, shield: "#ebe8d8", sRough: 0.14, seat: "#582a16", bolster: "#d6d9de" },
   mattegrey: { body: "#383c42", metal: 0.45, rough: 0.44, shield: "#232529", sRough: 0.42, seat: "#9e1920", bolster: "#2d3036" },
-  cadet:     { body: "#9aa3a9", metal: 0.55, rough: 0.24, shield: "#f2f1ec", sRough: 0.16, seat: "#454a52", bolster: "#c5cbd1" },
-  niltava:   { body: "#1c2e50", metal: 0.72, rough: 0.18, shield: "#ebe8d8", sRough: 0.16, seat: "#9a6434", bolster: "#d8d5cc" },
+  cadet:     { body: "#9aa3a9", metal: 0.56, rough: 0.22, shield: "#f2f1ec", sRough: 0.15, seat: "#454a52", bolster: "#c5cbd1" },
+  niltava:   { body: "#1c2e50", metal: 0.74, rough: 0.17, shield: "#ebe8d8", sRough: 0.15, seat: "#9a6434", bolster: "#d8d5cc" },
 };
 
 const BASE_MSRP = 3949;
@@ -21,15 +22,17 @@ const state = {
   edition: "silver",
   bodyHex: "#b8bec5",
   bodyMetal: 0.78,
-  bodyRough: 0.20,
+  bodyRough: 0.19,
   shieldHex: "#ebe8d8",
-  shieldRough: 0.16,
+  shieldRough: 0.14,
   seatHex: "#582a16",
   wheelHex: "#d4d8dd",
   wheelMetal: 0.92,
   wheelRough: 0.18,
   exhaust: "oem",
   env: "dark",
+  hdriIntensity: 1.15,
+  aoEnabled: true,
   accessories: {
     Acc_PillionKit: true,
     Acc_Windscreen: false,
@@ -42,31 +45,84 @@ const state = {
   spinWheels: false,
   turntable: false,
   teardown: 0,
+  explodeMode: "multiaxis",
 };
 
-// --- Three.js Showroom Stage ---
+// --- Photorealistic AgX + HDRI Showroom Renderer ---
 const stageEl = document.getElementById("stage");
 const canvas = document.getElementById("webgl");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  preserveDrawingBuffer: true,
+  powerPreference: "high-performance",
+});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMapping = THREE.AgXToneMapping || THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const ENV_BG = {
-  dark: new THREE.Color(0x11141a),
+  dark: new THREE.Color(0x0f1218),
   gallery: new THREE.Color(0xedf0f4),
   blueprint: new THREE.Color(0x090d16),
 };
 scene.background = ENV_BG.dark;
 
+// --- True 32-Bit Radiance Studio HDRI Environments (Atelier + Gallery) ---
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.92;
+pmrem.compileEquirectangularShader();
+const fallbackEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = fallbackEnv;
+scene.environmentIntensity = state.hdriIntensity;
 
+const hdriCache = { dark: null, gallery: null };
+const rgbeLoader = new RGBELoader();
+function loadStudioHDRI(key, path) {
+  rgbeLoader.load(
+    path,
+    (tex) => {
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      const envMap = pmrem.fromEquirectangular(tex).texture;
+      tex.dispose();
+      hdriCache[key] = envMap;
+      if ((key === "dark" && state.env !== "gallery") || (key === "gallery" && state.env === "gallery")) {
+        scene.environment = envMap;
+        requestFrame();
+      }
+    },
+    undefined,
+    () => {} // keep RoomEnvironment fallback silently if offline
+  );
+}
+loadStudioHDRI("dark", "./public/pbr/studio_atelier.hdr");
+loadStudioHDRI("gallery", "./public/pbr/studio_gallery.hdr");
+
+// --- Load 4K-Derived Seamless PBR Maps (Normal + Roughness) ---
+const texLoader = new THREE.TextureLoader();
+function loadPBRTex(file, repeat = 4) {
+  const t = texLoader.load(`./public/pbr/${file}`, () => requestFrame());
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat, repeat);
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+
+const pbrMaps = {
+  paintFlakeN: loadPBRTex("paint_flake_normal.png", 10),
+  leatherN:    loadPBRTex("leather_normal.png", 5),
+  leatherR:    loadPBRTex("leather_roughness.png", 5),
+  brushedN:    loadPBRTex("brushed_alloy_normal.png", 6),
+  brushedR:    loadPBRTex("brushed_alloy_roughness.png", 6),
+  castN:       loadPBRTex("cast_aluminum_normal.png", 8),
+  rubberN:     loadPBRTex("rubber_tire_normal.png", 10),
+};
+
+// --- Camera & OrbitControls ---
 const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.05, 50);
 camera.position.set(2.05, 1.02, 2.05);
 
@@ -79,12 +135,13 @@ controls.maxPolarAngle = Math.PI * 0.495;
 controls.target.set(0.0, 0.54, 0.0);
 controls.update();
 
-// Three-Point Automotive Studio Lighting
-const keyLight = new THREE.DirectionalLight(0xfff6ea, 2.3);
-keyLight.position.set(2.5, 4.4, 2.6);
+// --- Automotive Studio Key / Rim / Fill Lighting ---
+const keyLight = new THREE.DirectionalLight(0xfff5e6, 2.2);
+keyLight.position.set(2.6, 4.5, 2.5);
 keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(1024, 1024);
-keyLight.shadow.bias = -0.0004;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.bias = -0.00035;
+keyLight.shadow.normalBias = 0.015;
 const sd = 2.0;
 keyLight.shadow.camera.left = -sd;
 keyLight.shadow.camera.right = sd;
@@ -92,27 +149,27 @@ keyLight.shadow.camera.top = sd;
 keyLight.shadow.camera.bottom = -sd;
 scene.add(keyLight);
 
-const rimLight = new THREE.DirectionalLight(0xd2e4ff, 1.3);
-rimLight.position.set(-2.6, 2.8, -2.2);
+const rimLight = new THREE.DirectionalLight(0xcbe0ff, 1.4);
+rimLight.position.set(-2.6, 2.9, -2.2);
 scene.add(rimLight);
 
-const fillLight = new THREE.DirectionalLight(0xeef4ff, 0.75);
-fillLight.position.set(-1.2, 1.5, 2.8);
+const fillLight = new THREE.DirectionalLight(0xeef4ff, 0.55);
+fillLight.position.set(-1.2, 1.4, 2.8);
 scene.add(fillLight);
 
-// Soft radial floor light pool + shadow catcher
+// Soft radial automotive floor light pool + crisp contact shadow
 const poolCanvas = document.createElement("canvas");
 poolCanvas.width = 512;
 poolCanvas.height = 512;
 const pctx = poolCanvas.getContext("2d");
-const pgrad = pctx.createRadialGradient(256, 256, 20, 256, 256, 256);
-pgrad.addColorStop(0, "rgba(180, 195, 220, 0.22)");
-pgrad.addColorStop(0.55, "rgba(100, 115, 140, 0.06)");
-pgrad.addColorStop(1, "rgba(17, 20, 26, 0.0)");
+const pgrad = pctx.createRadialGradient(256, 256, 18, 256, 256, 256);
+pgrad.addColorStop(0, "rgba(195, 210, 232, 0.24)");
+pgrad.addColorStop(0.5, "rgba(110, 125, 150, 0.08)");
+pgrad.addColorStop(1, "rgba(15, 18, 24, 0.0)");
 pctx.fillStyle = pgrad;
 pctx.fillRect(0, 0, 512, 512);
 const floorPool = new THREE.Mesh(
-  new THREE.PlaneGeometry(6.8, 6.8),
+  new THREE.PlaneGeometry(7.2, 7.2),
   new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(poolCanvas), transparent: true, depthWrite: false })
 );
 floorPool.rotation.x = -Math.PI / 2;
@@ -121,15 +178,16 @@ scene.add(floorPool);
 
 const shadowFloor = new THREE.Mesh(
   new THREE.PlaneGeometry(14, 14),
-  new THREE.ShadowMaterial({ opacity: 0.36 })
+  new THREE.ShadowMaterial({ opacity: 0.44 })
 );
 shadowFloor.rotation.x = -Math.PI / 2;
 shadowFloor.receiveShadow = true;
 scene.add(shadowFloor);
 
-// --- Model References ---
+// --- Model & Physical Material References ---
 let cubRoot = null;
 const groups = new Map();
+const allPhysicalMats = [];
 const matRefs = {
   Paint_Body: [],
   Paint_Cream: [],
@@ -139,9 +197,22 @@ const matRefs = {
   Headlight_LED: [],
   Taillight_Red: [],
 };
-const clayMat = new THREE.MeshStandardMaterial({ color: 0xc9d4e0, roughness: 0.85, metalness: 0.0 });
+const clayMat = new THREE.MeshStandardMaterial({ color: 0xc9d4e0, roughness: 0.85, metalness: 0.0, vertexColors: true });
+const ghostMat = new THREE.MeshPhysicalMaterial({
+  color: 0x8ea2bd,
+  roughness: 0.4,
+  metalness: 0.1,
+  transparent: true,
+  opacity: 0.10,
+  depthWrite: false,
+});
+const allMeshes = [];
+const meshBasePos = new Map();
+const meshMultiVec = new Map();
 const teardownBase = new Map();
 const teardownOffsets = new Map();
+let selectedMesh = null;
+let isolatedMode = false;
 const CORE_SECTIONS = [
   "Group_Wheel_Front", "Group_Cockpit", "Group_Bodywork",
   "Group_Seats_Rack", "Group_Drivetrain", "Group_Wheel_Rear", "Group_Rear_Lighting",
@@ -151,7 +222,79 @@ let needsRender = true;
 const requestFrame = () => { needsRender = true; };
 controls.addEventListener("change", requestFrame);
 
-// --- Load Draco-Compressed Showroom GLB (457 KB!) ---
+function upgradeToPhysicalMaterial(srcMat, meshName, hasColorAttr) {
+  const name = srcMat.name || "Standard";
+  const phys = new THREE.MeshPhysicalMaterial({
+    name,
+    color: srcMat.color ? srcMat.color.clone() : new THREE.Color(0xffffff),
+    metalness: srcMat.metalness ?? 0.0,
+    roughness: srcMat.roughness ?? 0.5,
+    emissive: srcMat.emissive ? srcMat.emissive.clone() : new THREE.Color(0x000000),
+    emissiveIntensity: srcMat.emissiveIntensity ?? 1.0,
+    vertexColors: hasColorAttr && state.aoEnabled,
+  });
+
+  if (name === "Paint_Body") {
+    phys.clearcoat = 1.0;
+    phys.clearcoatRoughness = 0.04;
+    phys.normalMap = pbrMaps.paintFlakeN;
+    phys.normalScale = new THREE.Vector2(0.08, 0.08);
+    phys.envMapIntensity = 1.45;
+  } else if (name === "Paint_Cream") {
+    phys.clearcoat = 0.95;
+    phys.clearcoatRoughness = 0.05;
+    phys.envMapIntensity = 1.25;
+  } else if (name === "Leather_Seat") {
+    phys.normalMap = pbrMaps.leatherN;
+    phys.normalScale = new THREE.Vector2(0.55, 0.55);
+    phys.roughnessMap = pbrMaps.leatherR;
+    phys.roughness = 0.85;
+    phys.sheen = 0.55;
+    phys.sheenRoughness = 0.65;
+    phys.sheenColor = new THREE.Color(0x553b2c);
+  } else if (name === "Chrome") {
+    phys.metalness = 1.0;
+    phys.roughness = 0.03;
+    phys.envMapIntensity = 1.85;
+  } else if (name === "Machined_Alloy" || name === "Wheel_Finish") {
+    phys.normalMap = pbrMaps.brushedN;
+    phys.normalScale = new THREE.Vector2(0.22, 0.22);
+    phys.roughnessMap = pbrMaps.brushedR;
+    phys.metalness = 0.92;
+    phys.roughness = 0.30;
+    phys.envMapIntensity = 1.5;
+  } else if (name === "Cast_Aluminum") {
+    phys.normalMap = pbrMaps.castN;
+    phys.normalScale = new THREE.Vector2(0.42, 0.42);
+    phys.metalness = 0.84;
+    phys.roughness = 0.38;
+  } else if (name === "Rubber_Tire") {
+    phys.normalMap = pbrMaps.rubberN;
+    phys.normalScale = new THREE.Vector2(0.35, 0.35);
+    phys.roughness = 0.80;
+    phys.metalness = 0.0;
+  } else if (name === "Glass_Windscreen") {
+    phys.transmission = 0.90;
+    phys.transparent = true;
+    phys.opacity = 0.32;
+    phys.ior = 1.49;
+    phys.roughness = 0.04;
+    phys.clearcoat = 1.0;
+    phys.depthWrite = false;
+    phys.vertexColors = false;
+  } else if (name === "Glass_Clear") {
+    phys.transparent = true;
+    phys.opacity = 0.16;
+    phys.roughness = 0.03;
+    phys.clearcoat = 1.0;
+    phys.vertexColors = false;
+  }
+
+  allPhysicalMats.push({ mat: phys, hasColorAttr, allowAO: name !== "Glass_Windscreen" && name !== "Glass_Clear" && name !== "Headlight_LED" });
+  return phys;
+}
+
+// --- Load Draco-Compressed Showroom GLB ---
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
 const gltfLoader = new GLTFLoader();
@@ -164,6 +307,9 @@ gltfLoader.load(
     cubRoot = gltf.scene;
     scene.add(cubRoot);
 
+    const upgradedCache = new Map();
+    let wheelFinishMat = null;
+
     cubRoot.traverse((node) => {
       if (node.name.startsWith("Group_") || node.name.startsWith("Acc_") || node.name.startsWith("Variant_")) {
         groups.set(node.name, node);
@@ -171,35 +317,44 @@ gltfLoader.load(
       if (node.isMesh) {
         node.castShadow = true;
         node.receiveShadow = true;
-        node.userData.realMat = node.material;
-        const m = node.material;
-        if (!m) return;
-        if (m.name === "Paint_Body") matRefs.Paint_Body.push(m);
-        if (m.name === "Paint_Cream") matRefs.Paint_Cream.push(m);
-        if (m.name === "Leather_Seat") matRefs.Leather_Seat.push(m);
-        if (m.name === "Seat_Silver_Trim") matRefs.Seat_Silver_Trim.push(m);
-        if (m.name === "Headlight_LED") matRefs.Headlight_LED.push(m);
-        if (m.name === "Taillight_Red") matRefs.Taillight_Red.push(m);
-        if (m.name === "Glass_Windscreen") {
-          m.transparent = true;
-          m.opacity = 0.24;
-          m.roughness = 0.05;
-          m.depthWrite = false;
-        }
-        // Clone wheel rim/spoke material so wheels can be recolored independently of engine alloy!
-        if (m.name === "Machined_Alloy" && (node.name.includes("Wheel_") || node.name.includes("Spokes_Machined"))) {
-          if (!matRefs.Machined_Alloy_Wheel.length) {
-            const wheelMat = m.clone();
-            wheelMat.name = "Wheel_Finish";
-            matRefs.Machined_Alloy_Wheel.push(wheelMat);
+        const srcMat = node.material;
+        if (!srcMat) return;
+        const hasColor = !!node.geometry.attributes.color;
+
+        const isWheelAlloy = srcMat.name === "Machined_Alloy" && (node.name.includes("Wheel_") || node.name.includes("Spokes_Machined"));
+        let phys;
+        if (isWheelAlloy) {
+          if (!wheelFinishMat) {
+            wheelFinishMat = upgradeToPhysicalMaterial(srcMat, node.name, hasColor);
+            wheelFinishMat.name = "Wheel_Finish";
+            matRefs.Machined_Alloy_Wheel.push(wheelFinishMat);
           }
-          node.material = matRefs.Machined_Alloy_Wheel[0];
-          node.userData.realMat = node.material;
+          phys = wheelFinishMat;
+        } else {
+          const cacheKey = `${srcMat.uuid}_${hasColor}`;
+          if (!upgradedCache.has(cacheKey)) {
+            const m = upgradeToPhysicalMaterial(srcMat, node.name, hasColor);
+            upgradedCache.set(cacheKey, m);
+            if (m.name === "Paint_Body") matRefs.Paint_Body.push(m);
+            if (m.name === "Paint_Cream") matRefs.Paint_Cream.push(m);
+            if (m.name === "Leather_Seat") matRefs.Leather_Seat.push(m);
+            if (m.name === "Seat_Silver_Trim") matRefs.Seat_Silver_Trim.push(m);
+            if (m.name === "Headlight_LED") matRefs.Headlight_LED.push(m);
+            if (m.name === "Taillight_Red") matRefs.Taillight_Red.push(m);
+          }
+          phys = upgradedCache.get(cacheKey);
         }
+
+        node.material = phys;
+        node.userData.realMat = phys;
+        allMeshes.push(node);
+        meshBasePos.set(node.uuid, node.position.clone());
+        meshMultiVec.set(node.uuid, computePartExplodeVector(node));
       }
     });
 
     computeTeardownOffsets();
+    populatePartBrowser();
     loadBuildFromHash();
     applyAllConfig();
 
@@ -214,6 +369,180 @@ gltfLoader.load(
     document.getElementById("loading-text").textContent = "Failed to load showroom GLB.";
   }
 );
+
+// --- 6-Axis Mechanical Part-Aligned Disassembly Vectors (glTF Y-up: +X=Fwd, +Y=Up, +Z=Right) ---
+function computePartExplodeVector(mesh) {
+  const n = mesh.name;
+  const g = mesh.parent?.name || "";
+  const isLeft = n.includes("Left") || n.includes("_L");
+  const isRight = n.includes("Right") || n.includes("_R");
+  const lat = isRight ? 1 : isLeft ? -1 : 0;
+
+  // Front Wheel + Radial Brake Assembly
+  if (g === "Group_Wheel_Front") {
+    if (n.includes("DiscBolt")) return new THREE.Vector3(0.36, 0.0, 0.34);
+    if (n.includes("BrakeCaliper")) return new THREE.Vector3(0.30, -0.06, 0.30);
+    if (n.includes("ABS_Ring")) return new THREE.Vector3(0.36, 0.0, 0.25);
+    if (n.includes("BrakeDisc") || n.includes("BrakeCarrier")) return new THREE.Vector3(0.36, 0.0, 0.18);
+    if (n.includes("Axle")) return new THREE.Vector3(0.36, 0.0, -0.24);
+    return new THREE.Vector3(0.36, -0.04, 0.0);
+  }
+  // Rear Wheel + Axle
+  if (g === "Group_Wheel_Rear") {
+    if (n.includes("Axle")) return new THREE.Vector3(-0.40, 0.0, 0.24);
+    return new THREE.Vector3(-0.40, -0.04, 0.0);
+  }
+  // Cockpit & Steering (26.5 deg rake + vertical mirrors + lateral grips + forward headlight)
+  if (g === "Group_Cockpit") {
+    if (n.includes("Mirror")) return new THREE.Vector3(0.14, 0.46, lat * 0.14);
+    if (n.includes("Grip") || n.includes("BarEnd") || n.includes("Switchgear") || n.includes("BrakeLever") || n.includes("MasterCylinder"))
+      return new THREE.Vector3(0.14, 0.26, lat * 0.22);
+    if (n.includes("Headlight_Glass") || n.includes("Headlight_LED")) return new THREE.Vector3(0.42, 0.26, 0.0);
+    if (n.includes("Headlight_Chrome") || n.includes("Headlight_Reflector")) return new THREE.Vector3(0.34, 0.26, 0.0);
+    if (n.includes("Headlight_Housing")) return new THREE.Vector3(0.26, 0.26, 0.0);
+    if (n.includes("Speedo")) return new THREE.Vector3(0.14, 0.38, 0.0);
+    if (n.includes("TurnSignal")) return new THREE.Vector3(0.28, 0.26, lat * 0.10);
+    if (n.includes("Fork_")) return new THREE.Vector3(0.22, -0.08, lat * 0.12);
+    if (n.includes("BrakeHose")) return new THREE.Vector3(0.26, 0.08, 0.18);
+    return new THREE.Vector3(0.16, 0.26, 0.0);
+  }
+  // Chassis & Bodywork (forward leg shield, lateral side covers/badges, lifted front fender)
+  if (g === "Group_Bodywork") {
+    if (n.includes("FrontFender")) return new THREE.Vector3(0.32, 0.16, 0.0);
+    if (n.includes("FrontBadge") || n.includes("FrontTie")) return new THREE.Vector3(0.38, 0.08, 0.0);
+    if (n.includes("LegShield") || n.includes("Ignition")) return new THREE.Vector3(0.26, 0.02, 0.0);
+    if (n.includes("Badge_HondaWing")) return new THREE.Vector3(0.26, 0.02, lat * 0.22);
+    if (n.includes("Badge_SuperCub")) return new THREE.Vector3(0.0, 0.04, lat * 0.28);
+    if (n.includes("SideCover")) return new THREE.Vector3(0.0, 0.0, lat * 0.24);
+    if (n.includes("RearFender")) return new THREE.Vector3(-0.14, 0.04, 0.0);
+    return new THREE.Vector3(0.0, 0.0, 0.0); // Monocoque hull stays as structural anchor!
+  }
+  // Seats & Rack (vertical layers)
+  if (g === "Group_Seats_Rack") {
+    if (n.includes("Seat_Rider")) return new THREE.Vector3(0.0, 0.30, 0.0);
+    if (n.includes("Rack_")) return new THREE.Vector3(-0.12, 0.20, 0.0);
+    return new THREE.Vector3(0.0, 0.24, 0.0);
+  }
+  // JA58E Engine, Drivetrain, Shocks & Brakes (true 6-axis mechanical teardown!)
+  if (g === "Group_Drivetrain") {
+    if (n.includes("Shock_")) return new THREE.Vector3(-0.12, 0.04, lat * 0.26);
+    if (n.includes("ChainCase") || n.includes("ChainInspection")) return new THREE.Vector3(-0.14, -0.06, -0.30);
+    if (n.includes("Swingarm")) return new THREE.Vector3(-0.14, -0.08, 0.14);
+    if (n.includes("Brake_Rear")) return new THREE.Vector3(-0.10, -0.14, 0.24);
+    if (n.includes("Clutch") || n.includes("OilDipstick")) return new THREE.Vector3(0.0, -0.12, 0.24);
+    if (n.includes("Stator") || n.includes("TimingPlug")) return new THREE.Vector3(0.0, -0.12, -0.24);
+    if (n.includes("HeadFin") || n.includes("HeadFront") || n.includes("ValveCap") || n.includes("CamCover"))
+      return new THREE.Vector3(0.24, -0.10, 0.0);
+    if (n.includes("BarrelFin") || n.includes("CylinderCore")) return new THREE.Vector3(0.14, -0.10, 0.0);
+    if (n.includes("SparkPlug")) return new THREE.Vector3(0.24, -0.08, 0.16);
+    if (n.includes("PGMFI") || n.includes("Starter")) return new THREE.Vector3(0.08, 0.10, 0.0);
+    if (n.includes("Controls_")) return new THREE.Vector3(0.0, -0.24, lat * 0.12);
+    return new THREE.Vector3(0.0, -0.14, 0.0);
+  }
+  // Exhaust Systems (right & down, heat shield pops further right)
+  if (g === "Variant_Exhaust_OEM" || g === "Variant_Exhaust_Sport") {
+    if (n.includes("HeatShield") || n.includes("ShieldBolt") || n.includes("Clamp"))
+      return new THREE.Vector3(-0.08, -0.14, 0.44);
+    return new THREE.Vector3(-0.08, -0.14, 0.30);
+  }
+  // Rear Lighting (rearward)
+  if (g === "Group_Rear_Lighting") {
+    if (n.includes("TurnSignal")) return new THREE.Vector3(-0.28, 0.04, lat * 0.14);
+    return new THREE.Vector3(-0.34, 0.02, 0.0);
+  }
+  // Accessories
+  if (g === "Acc_PillionKit") return new THREE.Vector3(-0.16, 0.40, 0.0);
+  if (g === "Acc_RearTopBox") return new THREE.Vector3(-0.20, 0.46, 0.0);
+  if (g === "Acc_Windscreen") return new THREE.Vector3(0.28, 0.46, 0.0);
+  if (g === "Acc_FrontCarrier") return new THREE.Vector3(0.46, 0.10, 0.0);
+  if (g === "Acc_FrontBasket") return new THREE.Vector3(0.56, 0.22, 0.0);
+  if (g === "Acc_SideSaddlebag") return new THREE.Vector3(-0.16, 0.06, -0.40);
+  return new THREE.Vector3(0.0, 0.0, 0.0);
+}
+
+// --- 242-Part Browser & Detail Inspector ---
+function populatePartBrowser(filterText = "") {
+  const container = document.getElementById("part-browser");
+  if (!container) return;
+  const q = filterText.trim().toLowerCase();
+  container.innerHTML = "";
+  const sorted = [...allMeshes]
+    .filter((m) => m.parent?.visible !== false)
+    .filter((m) => !q || m.name.toLowerCase().includes(q) || (m.parent?.name || "").toLowerCase().includes(q))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  for (const m of sorted) {
+    const btn = document.createElement("button");
+    btn.className = "part-row" + (selectedMesh === m ? " active" : "");
+    const tris = m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3;
+    btn.innerHTML = `<span>${m.name.replaceAll("_", " ")}</span><small>${Math.round(tris)} tris</small>`;
+    btn.addEventListener("click", () => selectPart(m, true));
+    container.appendChild(btn);
+  }
+}
+
+function selectPart(mesh, autoZoom = false) {
+  selectedMesh = mesh;
+  const card = document.getElementById("part-card");
+  if (!mesh) {
+    isolatedMode = false;
+    card.classList.add("hidden");
+    applyAllConfig();
+    populatePartBrowser(document.getElementById("part-search")?.value || "");
+    return;
+  }
+
+  const tris = mesh.geometry.index ? mesh.geometry.index.count / 3 : mesh.geometry.attributes.position.count / 3;
+  const box = new THREE.Box3().setFromObject(mesh);
+  const size = box.getSize(new THREE.Vector3());
+
+  document.getElementById("pc-name").textContent = mesh.name.replaceAll("_", " ");
+  document.getElementById("pc-group").textContent = (mesh.parent?.name || "Assembly").replaceAll("_", " ");
+  document.getElementById("pc-mat").textContent = (mesh.userData.realMat?.name || "PBR").replaceAll("_", " ");
+  document.getElementById("pc-tris").textContent = Math.round(tris).toLocaleString();
+  document.getElementById("pc-dims").textContent = `${Math.round(size.x*1000)}×${Math.round(size.y*1000)}×${Math.round(size.z*1000)} mm`;
+  document.getElementById("part-readout").textContent = `Selected: ${mesh.name.replaceAll("_", " ")} (${Math.round(tris)} tris)`;
+  card.classList.remove("hidden");
+
+  if (autoZoom) focusCameraOnMesh(mesh);
+  applyIsolationVisuals();
+  populatePartBrowser(document.getElementById("part-search")?.value || "");
+}
+
+function focusCameraOnMesh(mesh) {
+  const box = new THREE.Box3().setFromObject(mesh);
+  const center = box.getCenter(new THREE.Vector3());
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  const dist = Math.max(0.42, sphere.radius * 3.4);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  if (dir.lengthSq() < 0.01) dir.set(0.6, 0.35, 0.7).normalize();
+  camAnim = {
+    startPos: camera.position.clone(),
+    endPos: center.clone().addScaledVector(dir, dist),
+    startTgt: controls.target.clone(),
+    endTgt: center.clone(),
+    t: 0,
+  };
+  requestFrame();
+}
+
+function applyIsolationVisuals() {
+  if (!cubRoot) return;
+  const isBlueprint = state.env === "blueprint";
+  for (const m of allMeshes) {
+    if (isolatedMode && selectedMesh && m !== selectedMesh) {
+      m.material = ghostMat;
+    } else {
+      m.material = isBlueprint ? clayMat : m.userData.realMat;
+    }
+  }
+  const isoBtn = document.getElementById("pc-isolate");
+  if (isoBtn) {
+    isoBtn.classList.toggle("active", isolatedMode);
+    isoBtn.textContent = isolatedMode ? "Isolated ✓" : "Isolate Part";
+  }
+  requestFrame();
+}
 
 function computeTeardownOffsets() {
   const boxes = [];
@@ -235,12 +564,13 @@ function computeTeardownOffsets() {
 }
 
 function applyAllConfig() {
-  // 1. Paint & Materials
+  // 1. Paint & Physical Materials
   const bodyCol = new THREE.Color(state.bodyHex);
   matRefs.Paint_Body.forEach((m) => {
     m.color.copy(bodyCol);
     m.metalness = state.bodyMetal;
     m.roughness = state.bodyRough;
+    m.clearcoat = state.bodyRough > 0.35 ? 0.15 : 1.0; // Matte paints get satin coat!
   });
 
   const shieldCol = new THREE.Color(state.shieldHex === "match" ? state.bodyHex : state.shieldHex);
@@ -260,37 +590,47 @@ function applyAllConfig() {
     m.roughness = state.wheelRough;
   });
 
-  // 2. Exhaust Variant
+  // Toggle ray-traced vertex Ambient Occlusion live
+  allPhysicalMats.forEach(({ mat, hasColorAttr, allowAO }) => {
+    const nextVC = hasColorAttr && allowAO && state.aoEnabled;
+    if (mat.vertexColors !== nextVC) {
+      mat.vertexColors = nextVC;
+      mat.needsUpdate = true;
+    }
+  });
+
+  // 2. Exhaust Variant & Accessories
   const exOem = groups.get("Variant_Exhaust_OEM");
   const exSport = groups.get("Variant_Exhaust_Sport");
   if (exOem) exOem.visible = state.exhaust === "oem";
   if (exSport) exSport.visible = state.exhaust === "sport";
 
-  // 3. Genuine Honda Accessories
   for (const [accName, enabled] of Object.entries(state.accessories)) {
     const grp = groups.get(accName);
     if (grp) grp.visible = enabled;
   }
 
-  // 4. LED Lights
-  matRefs.Headlight_LED.forEach((m) => (m.emissiveIntensity = state.lightsOn ? 4.0 : 0.0));
-  matRefs.Taillight_Red.forEach((m) => (m.emissiveIntensity = state.lightsOn ? 2.4 : 0.0));
+  // 3. LED Lights
+  matRefs.Headlight_LED.forEach((m) => (m.emissiveIntensity = state.lightsOn ? 4.2 : 0.0));
+  matRefs.Taillight_Red.forEach((m) => (m.emissiveIntensity = state.lightsOn ? 2.6 : 0.0));
 
-  // 5. Showroom Environment & CAD Blueprint Mode
+  // 4. Showroom Environment & Studio HDRI Switch
   document.body.dataset.stage = state.env;
   scene.background = ENV_BG[state.env] || ENV_BG.dark;
+  const targetHdri = state.env === "gallery" ? (hdriCache.gallery || fallbackEnv) : (hdriCache.dark || fallbackEnv);
+  scene.environment = targetHdri;
+  scene.environmentIntensity = state.hdriIntensity;
+
   const isBlueprint = state.env === "blueprint";
   floorPool.visible = state.env === "dark";
   shadowFloor.visible = !isBlueprint;
-  shadowFloor.material.opacity = state.env === "gallery" ? 0.18 : 0.42;
+  shadowFloor.material.opacity = state.env === "gallery" ? 0.22 : 0.46;
 
   if (cubRoot) {
-    cubRoot.traverse((o) => {
-      if (o.isMesh) o.material = isBlueprint ? clayMat : o.userData.realMat;
-    });
+    applyIsolationVisuals();
   }
 
-  // 6. Live Price & Wet Weight Calculation
+  // 5. Live Price & Wet Weight
   let price = BASE_MSRP + (state.exhaust === "sport" ? 390 : 0);
   let weight = BASE_WEIGHT_KG + (state.exhaust === "sport" ? -1.4 : 0);
   document.querySelectorAll("#accessory-list input[type=checkbox]").forEach((cb) => {
@@ -307,8 +647,70 @@ function applyAllConfig() {
   requestFrame();
 }
 
+// --- Tiled 2K / 4K / 8K Studio PNG Renderer (works on ANY GPU without hitting 4096px WebGL limit!) ---
+const EXPORT_RES = {
+  "2k": { w: 2560, h: 1440, tiles: 2 },
+  "4k": { w: 3840, h: 2160, tiles: 2 },
+  "8k": { w: 7680, h: 4320, tiles: 4 },
+};
+
+async function exportHighResRender(resKey) {
+  const spec = EXPORT_RES[resKey];
+  if (!spec) return;
+  const statusEl = document.getElementById("export-status");
+  statusEl.textContent = `Rendering ${resKey.toUpperCase()} (${spec.w}×${spec.h}) studio PNG…`;
+
+  // Yield 1 frame so UI status text paints before GPU work
+  await new Promise((r) => setTimeout(r, 40));
+
+  const origW = window.innerWidth;
+  const origH = window.innerHeight;
+  const origPR = renderer.getPixelRatio();
+  const origAspect = camera.aspect;
+
+  const tileW = spec.w / spec.tiles;
+  const tileH = spec.h / spec.tiles;
+
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = spec.w;
+  outCanvas.height = spec.h;
+  const ctx = outCanvas.getContext("2d");
+
+  renderer.setPixelRatio(1);
+  renderer.setSize(tileW, tileH, false);
+  camera.aspect = spec.w / spec.h;
+  camera.updateProjectionMatrix();
+
+  for (let ty = 0; ty < spec.tiles; ty++) {
+    for (let tx = 0; tx < spec.tiles; tx++) {
+      camera.setViewOffset(spec.w, spec.h, tx * tileW, ty * tileH, tileW, tileH);
+      renderer.render(scene, camera);
+      ctx.drawImage(renderer.domElement, tx * tileW, ty * tileH, tileW, tileH);
+    }
+  }
+
+  // Restore viewport cleanly
+  camera.clearViewOffset();
+  camera.aspect = origAspect;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(origPR);
+  renderer.setSize(origW, origH, false);
+  requestFrame();
+
+  // Trigger download
+  outCanvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `honda-super-cub-c125-${state.edition}-${resKey}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    statusEl.textContent = `Saved ${resKey.toUpperCase()} (${spec.w}×${spec.h}) studio PNG!`;
+  }, "image/png");
+}
+
 // --- UI Event Wiring ---
-// Tabs
 document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -318,7 +720,6 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   });
 });
 
-// Stage Environment Switcher
 document.querySelectorAll(".stage-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".stage-btn").forEach((b) => b.classList.remove("active"));
@@ -328,7 +729,6 @@ document.querySelectorAll(".stage-btn").forEach((btn) => {
   });
 });
 
-// Factory Editions
 document.querySelectorAll("#factory-editions .edition-card").forEach((card) => {
   card.addEventListener("click", () => {
     document.querySelectorAll("#factory-editions .edition-card").forEach((c) => c.classList.remove("active"));
@@ -342,7 +742,6 @@ document.querySelectorAll("#factory-editions .edition-card").forEach((card) => {
     state.shieldHex = ed.shield;
     state.shieldRough = ed.sRough;
     state.seatHex = ed.seat;
-    // Sync active highlight on shield & seat chips
     document.querySelectorAll("#shield-swatches .chip").forEach((c) => {
       c.classList.toggle("active", c.dataset.shield.toLowerCase() === ed.shield.toLowerCase());
     });
@@ -353,7 +752,6 @@ document.querySelectorAll("#factory-editions .edition-card").forEach((card) => {
   });
 });
 
-// Leg Shield Swatches
 document.querySelectorAll("#shield-swatches .chip").forEach((chip) => {
   chip.addEventListener("click", () => {
     document.querySelectorAll("#shield-swatches .chip").forEach((c) => c.classList.remove("active"));
@@ -364,7 +762,6 @@ document.querySelectorAll("#shield-swatches .chip").forEach((chip) => {
   });
 });
 
-// Seat Swatches
 document.querySelectorAll("#seat-swatches .chip").forEach((chip) => {
   chip.addEventListener("click", () => {
     document.querySelectorAll("#seat-swatches .chip").forEach((c) => c.classList.remove("active"));
@@ -374,7 +771,6 @@ document.querySelectorAll("#seat-swatches .chip").forEach((chip) => {
   });
 });
 
-// Wheel Finish Swatches
 document.querySelectorAll("#wheel-swatches .chip").forEach((chip) => {
   chip.addEventListener("click", () => {
     document.querySelectorAll("#wheel-swatches .chip").forEach((c) => c.classList.remove("active"));
@@ -386,7 +782,6 @@ document.querySelectorAll("#wheel-swatches .chip").forEach((chip) => {
   });
 });
 
-// Exhaust Variant
 document.querySelectorAll("#exhaust-select .pill").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll("#exhaust-select .pill").forEach((b) => b.classList.remove("active"));
@@ -396,22 +791,18 @@ document.querySelectorAll("#exhaust-select .pill").forEach((btn) => {
   });
 });
 
-// Genuine Honda Accessories (with realistic fitment rules!)
 document.querySelectorAll("#accessory-list input[type=checkbox]").forEach((cb) => {
   cb.addEventListener("change", () => {
     const key = cb.dataset.acc;
     state.accessories[key] = cb.checked;
-    // Front basket requires front carrier!
     if (key === "Acc_FrontBasket" && cb.checked) state.accessories.Acc_FrontCarrier = true;
     if (key === "Acc_FrontCarrier" && !cb.checked) state.accessories.Acc_FrontBasket = false;
-    // Touring Top Box and Pillion Seat share the rear rack!
     if (key === "Acc_RearTopBox" && cb.checked) state.accessories.Acc_PillionKit = false;
     if (key === "Acc_PillionKit" && cb.checked) state.accessories.Acc_RearTopBox = false;
     applyAllConfig();
   });
 });
 
-// Camera Presets
 const CAMERA_PRESETS = {
   hero:    { pos: new THREE.Vector3(2.05, 1.02, 2.05), target: new THREE.Vector3(0.0, 0.54, 0.0) },
   engine:  { pos: new THREE.Vector3(0.18, 0.34, 0.92), target: new THREE.Vector3(0.02, 0.26, 0.0) },
@@ -427,20 +818,14 @@ document.querySelectorAll("#camera-presets .pill").forEach((btn) => {
     btn.classList.add("active");
     const p = CAMERA_PRESETS[btn.dataset.cam];
     if (p) {
-      camAnim = {
-        startPos: camera.position.clone(),
-        endPos: p.pos.clone(),
-        startTgt: controls.target.clone(),
-        endTgt: p.target.clone(),
-        t: 0,
-      };
+      camAnim = { startPos: camera.position.clone(), endPos: p.pos.clone(), startTgt: controls.target.clone(), endTgt: p.target.clone(), t: 0 };
       requestFrame();
     }
   });
 });
 controls.addEventListener("start", () => { camAnim = null; requestFrame(); });
 
-// Teardown Slider
+// Teardown & Explosion Mode + Part Browser + HDRI Sliders
 let teardownCurrent = 0;
 const teardownSlider = document.getElementById("teardown-slider");
 const teardownVal = document.getElementById("teardown-val");
@@ -450,12 +835,72 @@ teardownSlider.addEventListener("input", () => {
   requestFrame();
 });
 
+document.querySelectorAll("#explode-mode .pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#explode-mode .pill").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.explodeMode = btn.dataset.exmode;
+    // Reset both transforms cleanly then re-apply current slider value
+    teardownBase.forEach((basePos, name) => {
+      const grp = groups.get(name);
+      if (grp) grp.position.copy(basePos);
+    });
+    allMeshes.forEach((m) => {
+      const bp = meshBasePos.get(m.uuid);
+      if (bp) m.position.copy(bp);
+    });
+    teardownCurrent = -1; // force smooth re-interpolation
+    requestFrame();
+  });
+});
+
+document.getElementById("part-search")?.addEventListener("input", (e) => {
+  populatePartBrowser(e.target.value);
+});
+document.getElementById("pc-close")?.addEventListener("click", () => selectPart(null));
+document.getElementById("pc-isolate")?.addEventListener("click", () => {
+  if (!selectedMesh) return;
+  isolatedMode = !isolatedMode;
+  applyIsolationVisuals();
+});
+document.getElementById("pc-focus")?.addEventListener("click", () => {
+  if (selectedMesh) focusCameraOnMesh(selectedMesh);
+});
+document.getElementById("pc-reset")?.addEventListener("click", () => {
+  selectPart(null);
+  const p = CAMERA_PRESETS.hero;
+  camAnim = { startPos: camera.position.clone(), endPos: p.pos.clone(), startTgt: controls.target.clone(), endTgt: p.target.clone(), t: 0 };
+  requestFrame();
+});
+
+const hdriSlider = document.getElementById("hdri-slider");
+const hdriVal = document.getElementById("hdri-val");
+hdriSlider.addEventListener("input", () => {
+  state.hdriIntensity = parseFloat(hdriSlider.value) / 100.0;
+  hdriVal.textContent = state.hdriIntensity.toFixed(2);
+  scene.environmentIntensity = state.hdriIntensity;
+  requestFrame();
+});
+
+// 2K / 4K / 8K Export Buttons
+document.querySelectorAll("#export-renders .pill").forEach((btn) => {
+  btn.addEventListener("click", () => exportHighResRender(btn.dataset.export));
+});
+
 // Toggles
 const btnLights = document.getElementById("btn-lights");
 btnLights.addEventListener("click", () => {
   state.lightsOn = !state.lightsOn;
   btnLights.classList.toggle("active", state.lightsOn);
   btnLights.textContent = `LED Lights: ${state.lightsOn ? "ON" : "OFF"}`;
+  applyAllConfig();
+});
+
+const btnAO = document.getElementById("btn-ao");
+btnAO.addEventListener("click", () => {
+  state.aoEnabled = !state.aoEnabled;
+  btnAO.classList.toggle("active", state.aoEnabled);
+  btnAO.textContent = `Baked Contact AO: ${state.aoEnabled ? "ON" : "OFF"}`;
   applyAllConfig();
 });
 
@@ -475,7 +920,7 @@ btnTurntable.addEventListener("click", () => {
   requestFrame();
 });
 
-// Shareable Build Link (URL Hash Serialization)
+// Shareable Build Link
 const btnShare = document.getElementById("btn-share");
 btnShare.addEventListener("click", async () => {
   const payload = btoa(JSON.stringify({
@@ -512,7 +957,7 @@ function loadBuildFromHash() {
   } catch {}
 }
 
-// Click-to-Inspect Raycaster (6px drag threshold)
+// Click-to-Inspect Raycaster
 let downX = 0, downY = 0;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -522,12 +967,9 @@ canvas.addEventListener("pointerup", (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObject(cubRoot, true).filter((h) => h.object.visible);
+  const hits = raycaster.intersectObject(cubRoot, true).filter((h) => h.object.visible && h.object.parent?.visible !== false);
   if (hits.length > 0) {
-    const obj = hits[0].object;
-    const partLabel = obj.name.replaceAll("_", " ");
-    const matLabel = (obj.userData.realMat?.name || "PBR").replaceAll("_", " ");
-    document.getElementById("part-readout").textContent = `Component: ${partLabel} · Finish: ${matLabel}`;
+    selectPart(hits[0].object, false);
   }
 });
 
@@ -561,12 +1003,21 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
 
   if (Math.abs(teardownCurrent - state.teardown) > 0.0005) {
+    if (teardownCurrent < 0) teardownCurrent = 0;
     teardownCurrent += (state.teardown - teardownCurrent) * Math.min(1, dt * 8);
-    teardownBase.forEach((basePos, name) => {
-      const grp = groups.get(name);
-      const dx = teardownOffsets.get(name) || 0;
-      if (grp) grp.position.set(basePos.x + dx * teardownCurrent, basePos.y, basePos.z);
-    });
+    if (state.explodeMode === "linear") {
+      teardownBase.forEach((basePos, name) => {
+        const grp = groups.get(name);
+        const dx = teardownOffsets.get(name) || 0;
+        if (grp) grp.position.set(basePos.x + dx * teardownCurrent, basePos.y, basePos.z);
+      });
+    } else {
+      for (const m of allMeshes) {
+        const bp = meshBasePos.get(m.uuid);
+        const vec = meshMultiVec.get(m.uuid);
+        if (bp && vec) m.position.copy(bp).addScaledVector(vec, teardownCurrent);
+      }
+    }
     needsRender = true;
   }
 
