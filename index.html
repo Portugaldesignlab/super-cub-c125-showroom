@@ -24,13 +24,21 @@
     </div>
   </div>
 
-  <!-- Top Showroom Header -->
+  <!-- Top Honda Heritage Museum Header -->
   <header class="hud-header">
     <div class="brand">
-      <span class="wing-badge">HONDA</span>
+      <div class="honda-crest" aria-label="Honda Classic Wing Emblem">
+        <svg viewBox="0 0 64 44" width="38" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="64" height="44" rx="7" fill="#CC1820"/>
+          <path d="M12 10 L52 10 L46 15.5 L16 15.5 Z" fill="#FFFFFF"/>
+          <path d="M14 17.5 L45 17.5 L40 22 L18 22 Z" fill="#FFFFFF"/>
+          <path d="M16 24 L39 24 L35 28 L20 28 Z" fill="#FFFFFF"/>
+          <path d="M12 31.5 L52 31.5 L52 34.5 L12 34.5 Z" fill="#FFFFFF"/>
+        </svg>
+      </div>
       <div>
-        <h1>Super Cub C125 <span class="model-tag">JA58</span></h1>
-        <p class="subtitle">124cc SOHC Air-Cooled · 4-Speed Semi-Auto · Interactive Showroom</p>
+        <h1>HONDA <span class="cub-script">Super Cub</span> <span class="model-tag" id="header-code">JA58 · 2025</span></h1>
+        <p class="subtitle">Open-Source 3D Heritage Museum & Custom Builder · <a class="repo-link" href="https://github.com/Portugaldesignlab/super-cub-c125-showroom" target="_blank" rel="noopener">GitHub MIT</a></p>
       </div>
     </div>
 
@@ -40,6 +48,23 @@
       <button class="stage-btn" data-env="blueprint">CAD Blueprint</button>
     </div>
   </header>
+
+  <!-- Museum Historical Collection Selector (Bottom-Left Heritage Bar) -->
+  <nav class="museum-bar" aria-label="Honda Super Cub Museum Collection">
+    <div class="museum-plaque" id="museum-plaque">
+      <span class="plaque-year" id="plaque-year">2025 · JA58</span>
+      <strong id="plaque-title">Super Cub C125 Euro 5</strong>
+      <p id="plaque-story">Long-stroke 124cc SOHC PGM-FI with 220mm ABS disc, Smart Key & iconic Pearl Bosphorus Silver finish.</p>
+    </div>
+    <div class="museum-models" id="museum-models">
+      <button class="era-btn" data-era="c100_1958"><span>1958</span>C100</button>
+      <button class="era-btn" data-era="c50_1966"><span>1966</span>C50</button>
+      <button class="era-btn" data-era="ct110_1981"><span>1981</span>CT110</button>
+      <button class="era-btn" data-era="ja48_2018"><span>2018</span>C125 60th</button>
+      <button class="era-btn active" data-era="ja58_2025"><span>2025</span>C125 JA58</button>
+      <button class="era-btn" data-era="tourer_2025"><span>2025</span>Tourer</button>
+    </div>
+  </nav>
 
   <!-- Right Showroom Configurator Dock -->
   <aside class="config-dock" aria-label="Super Cub C125 Customizer">

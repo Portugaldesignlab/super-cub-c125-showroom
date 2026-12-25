@@ -5,6 +5,64 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
+// --- Honda Super Cub Open-Source Heritage Museum Archive (6 Iconic Models) ---
+const MUSEUM_ARCHIVE = {
+  c100_1958: {
+    code: "C100 · 1958",
+    year: "1958 · ORIGINAL C100",
+    title: "Honda Super Cub C100 (First Generation)",
+    story: "49cc OHV 4-stroke (4.5 HP), 3-speed centrifugal clutch. Soichiro Honda's original Scarlet Blue & Shasta White icon that mobilized the world.",
+    body: "#1e4b8f", metal: 0.52, rough: 0.22, shield: "#f5f6f8", sRough: 0.16, seat: "#9e1920",
+    wheel: "#d4d8dd", wMetal: 0.90, wRough: 0.20, exhaust: "oem",
+    acc: { Acc_PillionKit: false, Acc_Windscreen: false, Acc_FrontCarrier: false, Acc_FrontBasket: false, Acc_SideSaddlebag: false, Acc_RearTopBox: false },
+  },
+  c50_1966: {
+    code: "C50 · 1966",
+    year: "1966 · OHC C50",
+    title: "Honda Super Cub C50 (Classic Utility)",
+    story: "Introduced the legendary SOHC overhead-cam engine. Classic Forest Green livery with front luggage carrier & Japanese wire delivery basket.",
+    body: "#1f4733", metal: 0.42, rough: 0.24, shield: "#ebe8d8", sRough: 0.16, seat: "#1e2024",
+    wheel: "#d4d8dd", wMetal: 0.90, wRough: 0.20, exhaust: "oem",
+    acc: { Acc_PillionKit: false, Acc_Windscreen: false, Acc_FrontCarrier: true, Acc_FrontBasket: true, Acc_SideSaddlebag: false, Acc_RearTopBox: false },
+  },
+  ct110_1981: {
+    code: "CT110 · 1981",
+    year: "1981 · HUNTER / POSTIE",
+    title: "Honda CT110 Hunter Cub (Trail & Postie)",
+    story: "105cc SOHC rugged trail utility icon with upswept scrambler exhaust, front carrier, and rear touring case for outback & postal routes.",
+    body: "#b81d18", metal: 0.35, rough: 0.24, shield: "#232529", sRough: 0.42, seat: "#1e2024",
+    wheel: "#1d1f24", wMetal: 0.72, wRough: 0.24, exhaust: "sport",
+    acc: { Acc_PillionKit: false, Acc_Windscreen: false, Acc_FrontCarrier: true, Acc_FrontBasket: false, Acc_SideSaddlebag: false, Acc_RearTopBox: true },
+  },
+  ja48_2018: {
+    code: "JA48 · 2018",
+    year: "2018 · 60TH ANNIVERSARY",
+    title: "Honda Super Cub C125 (100 Millionth Tribute)",
+    story: "Celebrating 100 million Super Cubs built: Pearl Niltava Blue metallic, full LED lighting, 17-inch cast alloy wheels & Smart Key.",
+    body: "#1c2e50", metal: 0.74, rough: 0.17, shield: "#ebe8d8", sRough: 0.15, seat: "#9e1920",
+    wheel: "#d4d8dd", wMetal: 0.92, wRough: 0.18, exhaust: "oem",
+    acc: { Acc_PillionKit: true, Acc_Windscreen: false, Acc_FrontCarrier: false, Acc_FrontBasket: false, Acc_SideSaddlebag: false, Acc_RearTopBox: false },
+  },
+  ja58_2025: {
+    code: "JA58 · 2025",
+    year: "2025 · JA58 EURO 5",
+    title: "Honda Super Cub C125 (Current Flagship)",
+    story: "Long-stroke 124cc SOHC (50.0×63.1 mm) PGM-FI engine, 220mm ABS hydraulic disc, 420 enclosed chain & Pearl Bosphorus Silver finish.",
+    body: "#b8bec5", metal: 0.78, rough: 0.19, shield: "#ebe8d8", sRough: 0.14, seat: "#582a16",
+    wheel: "#d4d8dd", wMetal: 0.92, wRough: 0.18, exhaust: "oem",
+    acc: { Acc_PillionKit: true, Acc_Windscreen: false, Acc_FrontCarrier: false, Acc_FrontBasket: false, Acc_SideSaddlebag: false, Acc_RearTopBox: false },
+  },
+  tourer_2025: {
+    code: "JA58 · GT",
+    year: "2025 · MUSEUM CUSTOM",
+    title: "Super Cub C125 Grand Tourer Edition",
+    story: "Full bespoke museum build: Matte Axis Grey, Tall Retro Windscreen, Heritage Leather Saddlebag, Touring Top Box, Gold Alloys & Scrambler Exhaust.",
+    body: "#383c42", metal: 0.45, rough: 0.44, shield: "#232529", sRough: 0.42, seat: "#9e1920",
+    wheel: "#c69e52", wMetal: 0.88, wRough: 0.22, exhaust: "sport",
+    acc: { Acc_PillionKit: false, Acc_Windscreen: true, Acc_FrontCarrier: true, Acc_FrontBasket: false, Acc_SideSaddlebag: true, Acc_RearTopBox: true },
+  },
+};
+
 // --- Official 2024–2025 Honda Super Cub C125 Factory Editions ---
 const FACTORY_EDITIONS = {
   silver:    { body: "#b8bec5", metal: 0.78, rough: 0.19, shield: "#ebe8d8", sRough: 0.14, seat: "#582a16", bolster: "#b5b9be" },
@@ -737,6 +795,40 @@ async function exportHighResRender(resKey) {
     statusEl.textContent = `Saved ${resKey.toUpperCase()} (${spec.w}×${spec.h}) studio PNG!`;
   }, "image/png");
 }
+
+// --- Museum Era Switcher ---
+document.querySelectorAll("#museum-models .era-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const era = MUSEUM_ARCHIVE[btn.dataset.era];
+    if (!era) return;
+    document.querySelectorAll("#museum-models .era-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+
+    document.getElementById("header-code").textContent = era.code;
+    document.getElementById("plaque-year").textContent = era.year;
+    document.getElementById("plaque-title").textContent = era.title;
+    document.getElementById("plaque-story").textContent = era.story;
+
+    state.edition = btn.dataset.era;
+    state.bodyHex = era.body;
+    state.bodyMetal = era.metal;
+    state.bodyRough = era.rough;
+    state.shieldHex = era.shield;
+    state.shieldRough = era.sRough;
+    state.seatHex = era.seat;
+    state.wheelHex = era.wheel;
+    state.wheelMetal = era.wMetal;
+    state.wheelRough = era.wRough;
+    state.exhaust = era.exhaust;
+    Object.assign(state.accessories, era.acc);
+
+    document.querySelectorAll("#exhaust-select .pill").forEach((p) => {
+      p.classList.toggle("active", p.dataset.exhaust === era.exhaust);
+    });
+    applyAllConfig();
+    populatePartBrowser(document.getElementById("part-search")?.value || "");
+  });
+});
 
 // --- UI Event Wiring ---
 document.querySelectorAll(".tab-btn").forEach((btn) => {
