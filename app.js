@@ -445,7 +445,7 @@ gltfLoader.setDRACOLoader(dracoLoader);
 
 const progressBar = document.getElementById("progress-bar");
 gltfLoader.load(
-  "./public/super_cub_c125_showroom.glb?v=20261225c",
+  "./public/super_cub_c125_showroom.glb?v=20261225d",
   (gltf) => {
     cubRoot = gltf.scene;
     scene.add(cubRoot);
@@ -803,8 +803,11 @@ function applyAllConfig() {
     else if (n.includes("FrontFender")) m.visible = state.frontFender;
   }
 
-  // Café & Long Bench seats replace the separate OEM Pillion pad
-  if (state.seatStyle !== "oem") state.accessories.Acc_PillionKit = false;
+  // Café & Long Bench seats replace the separate OEM Pillion pad and Retro Rear Top Box
+  if (state.seatStyle !== "oem") {
+    state.accessories.Acc_PillionKit = false;
+    state.accessories.Acc_RearTopBox = false;
+  }
 
   for (const [accName, enabled] of Object.entries(state.accessories)) {
     const grp = groups.get(accName);
@@ -1134,8 +1137,14 @@ document.querySelectorAll("#accessory-list input[type=checkbox]").forEach((cb) =
     state.accessories[key] = cb.checked;
     if (key === "Acc_FrontBasket" && cb.checked) state.accessories.Acc_FrontCarrier = true;
     if (key === "Acc_FrontCarrier" && !cb.checked) state.accessories.Acc_FrontBasket = false;
-    if (key === "Acc_RearTopBox" && cb.checked) state.accessories.Acc_PillionKit = false;
-    if (key === "Acc_PillionKit" && cb.checked) state.accessories.Acc_RearTopBox = false;
+    if (key === "Acc_RearTopBox" && cb.checked) {
+      state.accessories.Acc_PillionKit = false;
+      state.seatStyle = "oem";
+    }
+    if (key === "Acc_PillionKit" && cb.checked) {
+      state.accessories.Acc_RearTopBox = false;
+      state.seatStyle = "oem";
+    }
     applyAllConfig();
   });
 });

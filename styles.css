@@ -784,14 +784,13 @@ body[data-stage="blueprint"] .stage-btn.active {
     gap: 8px;
   }
   .brand {
-    padding: 7px 10px;
-    gap: 8px;
-    flex: 1;
+    padding: 6px 8px;
+    gap: 6px;
+    flex: 0 0 auto;
     min-width: 0;
   }
   .brand h1 {
-    font-size: 13.5px;
-    white-space: nowrap;
+    display: none;
   }
   .subtitle {
     display: none;
