@@ -208,6 +208,7 @@ const pbrMaps = {
   rubberN:     loadPBRTex("rubber_tire_normal.png", 10),
   brakeDisc:   loadPBRTex("brake_disc_pattern.png", 1),
   speedoDial:  loadPBRTex("speedo_dial.png", 1),
+  licensePlate:loadPBRTex("license_plate.png", 1),
 };
 
 // --- Camera & OrbitControls ---
@@ -459,7 +460,15 @@ gltfLoader.load(
 
         const isWheelAlloy = srcMat.name === "Machined_Alloy" && (node.name.includes("Wheel_") || node.name.includes("Spokes_Machined"));
         let phys;
-        if (isWheelAlloy) {
+        if (node.name === "Rear_LicensePlate_Metal") {
+          phys = new THREE.MeshPhysicalMaterial({
+            name: "License_Plate",
+            map: pbrMaps.licensePlate,
+            roughness: 0.28,
+            metalness: 0.25,
+            clearcoat: 0.6,
+          });
+        } else if (isWheelAlloy) {
           if (!wheelFinishMat) {
             wheelFinishMat = upgradeToPhysicalMaterial(srcMat, node.name, hasColor);
             wheelFinishMat.name = "Wheel_Finish";
@@ -544,16 +553,21 @@ function computePartExplodeVector(mesh) {
     if (n.includes("BrakeHose")) return new THREE.Vector3(0.26, 0.08, 0.18);
     return new THREE.Vector3(0.16, 0.26, 0.0);
   }
-  // Chassis & Bodywork (forward leg shield, lateral side covers/badges, lifted front fender)
+  // Chassis & Bodywork (forward leg shield, lateral side covers/badges, internal fuel tank & battery!)
   if (g === "Group_Bodywork") {
     if (n.includes("FrontFender")) return new THREE.Vector3(0.32, 0.16, 0.0);
-    if (n.includes("FrontBadge") || n.includes("FrontTie")) return new THREE.Vector3(0.38, 0.08, 0.0);
+    if (n.includes("FrontBadge") || n.includes("FrontTie") || n.includes("FrontHornLouver")) return new THREE.Vector3(0.38, 0.08, 0.0);
     if (n.includes("LegShield") || n.includes("Ignition")) return new THREE.Vector3(0.26, 0.02, 0.0);
-    if (n.includes("Badge_HondaWing")) return new THREE.Vector3(0.26, 0.02, lat * 0.22);
-    if (n.includes("Badge_SuperCub")) return new THREE.Vector3(0.0, 0.04, lat * 0.28);
-    if (n.includes("SideCover")) return new THREE.Vector3(0.0, 0.0, lat * 0.24);
+    if (n.includes("Badge_HondaWing")) return new THREE.Vector3(0.26, 0.02, lat * 0.24);
+    if (n.includes("Badge_SuperCub")) return new THREE.Vector3(0.0, 0.04, lat * 0.30);
+    if (n.includes("SideCoverLatch")) return new THREE.Vector3(0.0, 0.0, lat * 0.34);
+    if (n.includes("SideCoverGasket")) return new THREE.Vector3(0.0, 0.0, lat * 0.18);
+    if (n.includes("SideCover")) return new THREE.Vector3(0.0, 0.0, lat * 0.26);
+    if (n.includes("Chassis_FuelCap")) return new THREE.Vector3(0.0, 0.22, 0.0);
+    if (n.includes("Chassis_FuelTank")) return new THREE.Vector3(0.0, 0.14, 0.0);
+    if (n.includes("Chassis_Battery")) return new THREE.Vector3(0.0, 0.0, 0.16);
     if (n.includes("RearFender")) return new THREE.Vector3(-0.14, 0.04, 0.0);
-    return new THREE.Vector3(0.0, 0.0, 0.0); // Monocoque hull stays as structural anchor!
+    return new THREE.Vector3(0.0, 0.0, 0.0); // Monocoque hull & backbone tube stay as structural anchor!
   }
   // Seats & Rack (vertical layers)
   if (g === "Group_Seats_Rack") {
