@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://super-cub-c125-showroom.vercel.app/sitemap.xml

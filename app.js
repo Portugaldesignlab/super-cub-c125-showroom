@@ -52,14 +52,35 @@ const MUSEUM_ARCHIVE = {
     wheel: "#d4d8dd", wMetal: 0.92, wRough: 0.18, exhaust: "oem",
     acc: { Acc_PillionKit: true, Acc_Windscreen: false, Acc_FrontCarrier: false, Acc_FrontBasket: false, Acc_SideSaddlebag: false, Acc_RearTopBox: false },
   },
-  tourer_2025: {
-    code: "JA58 · GT",
-    year: "2025 · MUSEUM CUSTOM",
-    title: "Super Cub C125 Grand Tourer Edition",
-    story: "Full bespoke museum build: Matte Axis Grey, Tall Retro Windscreen, Heritage Leather Saddlebag, Touring Top Box, Gold Alloys & Scrambler Exhaust.",
-    body: "#383c42", metal: 0.45, rough: 0.44, shield: "#232529", sRough: 0.42, seat: "#9e1920",
-    wheel: "#c69e52", wMetal: 0.88, wRough: 0.22, exhaust: "sport",
-    acc: { Acc_PillionKit: false, Acc_Windscreen: true, Acc_FrontCarrier: true, Acc_FrontBasket: false, Acc_SideSaddlebag: true, Acc_RearTopBox: true },
+  kspeed_diabolus: {
+    code: "CUSTOM · K-SPEED",
+    year: "K-SPEED DIABOLUS · THAILAND",
+    title: "K-Speed Diabolus Stealth Custom",
+    story: "Cyberpunk minimalist Super Cub: stripped leg shield & front fender, solid Moon-Disc wheel covers, knobby scrambler tires, ribbed café seat & high scrambler pipe.",
+    body: "#282b30", metal: 0.42, rough: 0.44, shield: "#232529", sRough: 0.42, seat: "#1e2024",
+    wheel: "#1d1f24", wMetal: 0.72, wRough: 0.24, exhaust: "sport",
+    tyre: "knobby", rim: "moondisc", seatStyle: "cafe", legShield: false, frontFender: false,
+    acc: { Acc_PillionKit: false, Acc_Windscreen: false, Acc_FrontCarrier: false, Acc_FrontBasket: false, Acc_SideSaddlebag: false, Acc_RearTopBox: false },
+  },
+  deus_scrambler: {
+    code: "CUSTOM · DEUS",
+    year: "DEUS EX MACHINA · SCRAMBLER",
+    title: "Deus Ex Machina Surf Scrambler",
+    story: "Classic dual-sport craftsmanship: Forest Green livery, 36-spoke cross-laced wire wheels, knobby IRC trail tires, vintage tan café bench, front carrier & upswept scrambler pipe.",
+    body: "#1f4733", metal: 0.45, rough: 0.24, shield: "#ebe8d8", sRough: 0.16, seat: "#9a6434",
+    wheel: "#d4d8dd", wMetal: 0.90, wRough: 0.18, exhaust: "sport",
+    tyre: "knobby", rim: "wire", seatStyle: "cafe", legShield: true, frontFender: true,
+    acc: { Acc_PillionKit: false, Acc_Windscreen: false, Acc_FrontCarrier: true, Acc_FrontBasket: false, Acc_SideSaddlebag: true, Acc_RearTopBox: false },
+  },
+  tokyo_cafe: {
+    code: "CUSTOM · CAFÉ 58",
+    year: "TOKYO HERITAGE CAFÉ RACER",
+    title: "Tokyo 1958 Whitewall Café Racer",
+    story: "Pearl Nebula Red metallic paired with 1950s Vee Rubber whitewall tires, 36-spoke gold-anodized wire wheels, ribbed tuck-and-roll leather & retro windscreen.",
+    body: "#a61822", metal: 0.68, rough: 0.17, shield: "#f5f6f8", sRough: 0.15, seat: "#582a16",
+    wheel: "#c69e52", wMetal: 0.88, wRough: 0.20, exhaust: "oem",
+    tyre: "whitewall", rim: "wire", seatStyle: "cafe", legShield: true, frontFender: true,
+    acc: { Acc_PillionKit: false, Acc_Windscreen: true, Acc_FrontCarrier: false, Acc_FrontBasket: false, Acc_SideSaddlebag: false, Acc_RearTopBox: false },
   },
 };
 
@@ -88,6 +109,11 @@ const state = {
   wheelMetal: 0.92,
   wheelRough: 0.18,
   exhaust: "oem",
+  tyre: "street",
+  rim: "alloy",
+  seatStyle: "oem",
+  legShield: true,
+  frontFender: true,
   env: "dark",
   hdriIntensity: 1.15,
   aoEnabled: true,
@@ -685,11 +711,32 @@ function applyAllConfig() {
     }
   });
 
-  // 2. Exhaust Variant & Accessories
+  // 2. Exhaust Variant, Tyre Type, Rim Style, Seat Style, Body Strip-Down & Accessories
   const exOem = groups.get("Variant_Exhaust_OEM");
   const exSport = groups.get("Variant_Exhaust_Sport");
   if (exOem) exOem.visible = state.exhaust === "oem";
   if (exSport) exSport.visible = state.exhaust === "sport";
+
+  for (const m of allMeshes) {
+    const n = m.name;
+    // Tyres: Street (base tire always visible) + Whitewall rings OR Knobby tread lugs
+    if (n.includes("_VarWhitewall_")) m.visible = state.tyre === "whitewall";
+    else if (n.includes("_VarKnobbyTread")) m.visible = state.tyre === "knobby";
+    // Rims: 5-Twin Alloy vs 36-Spoke Wire vs K-Speed Moon-Disc
+    else if (n.includes("_Spokes_Machined") || n.includes("_Spokes_Dark")) m.visible = state.rim === "alloy";
+    else if (n.includes("_VarWireSpokes")) m.visible = state.rim === "wire";
+    else if (n.includes("_VarMoonDisc")) m.visible = state.rim === "moondisc";
+    // Seat Styles: OEM Solo vs Café Tuck-and-Roll vs Long Touring Bench
+    else if (n.startsWith("Seat_Rider_")) m.visible = state.seatStyle === "oem";
+    else if (n.startsWith("Seat_VarCafe_")) m.visible = state.seatStyle === "cafe";
+    else if (n.startsWith("Seat_VarBench_")) m.visible = state.seatStyle === "bench";
+    // Custom Strip-Down (K-Speed / Deus body deletes)
+    else if (n.includes("LegShield") || n.includes("Ignition") || n.includes("Badge_HondaWing")) m.visible = state.legShield;
+    else if (n.includes("FrontFender")) m.visible = state.frontFender;
+  }
+
+  // Café & Long Bench seats replace the separate OEM Pillion pad
+  if (state.seatStyle !== "oem") state.accessories.Acc_PillionKit = false;
 
   for (const [accName, enabled] of Object.entries(state.accessories)) {
     const grp = groups.get(accName);
@@ -820,11 +867,21 @@ document.querySelectorAll("#museum-models .era-btn").forEach((btn) => {
     state.wheelMetal = era.wMetal;
     state.wheelRough = era.wRough;
     state.exhaust = era.exhaust;
+    state.tyre = era.tyre || "street";
+    state.rim = era.rim || (btn.dataset.era === "c100_1958" || btn.dataset.era === "c50_1966" || btn.dataset.era === "ct110_1981" ? "wire" : "alloy");
+    state.seatStyle = era.seatStyle || "oem";
+    state.legShield = era.legShield !== undefined ? era.legShield : true;
+    state.frontFender = era.frontFender !== undefined ? era.frontFender : true;
     Object.assign(state.accessories, era.acc);
 
-    document.querySelectorAll("#exhaust-select .pill").forEach((p) => {
-      p.classList.toggle("active", p.dataset.exhaust === era.exhaust);
-    });
+    document.querySelectorAll("#exhaust-select .pill").forEach((p) => p.classList.toggle("active", p.dataset.exhaust === state.exhaust));
+    document.querySelectorAll("#tyre-select .pill").forEach((p) => p.classList.toggle("active", p.dataset.tyre === state.tyre));
+    document.querySelectorAll("#rim-select .pill").forEach((p) => p.classList.toggle("active", p.dataset.rim === state.rim));
+    document.querySelectorAll("#seat-style-select .pill").forEach((p) => p.classList.toggle("active", p.dataset.seatstyle === state.seatStyle));
+    const bLeg = document.getElementById("btn-legshield");
+    if (bLeg) { bLeg.classList.toggle("active", state.legShield); bLeg.textContent = `Leg Shield: ${state.legShield ? "ON" : "OFF"}`; }
+    const bFen = document.getElementById("btn-frontfender");
+    if (bFen) { bFen.classList.toggle("active", state.frontFender); bFen.textContent = `Front Fender: ${state.frontFender ? "ON" : "OFF"}`; }
     applyAllConfig();
     populatePartBrowser(document.getElementById("part-search")?.value || "");
   });
@@ -900,6 +957,47 @@ document.querySelectorAll("#wheel-swatches .chip").forEach((chip) => {
     state.wheelRough = parseFloat(chip.dataset.rough);
     applyAllConfig();
   });
+});
+
+document.querySelectorAll("#tyre-select .pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#tyre-select .pill").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.tyre = btn.dataset.tyre;
+    applyAllConfig();
+  });
+});
+
+document.querySelectorAll("#rim-select .pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#rim-select .pill").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.rim = btn.dataset.rim;
+    applyAllConfig();
+  });
+});
+
+document.querySelectorAll("#seat-style-select .pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#seat-style-select .pill").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.seatStyle = btn.dataset.seatstyle;
+    applyAllConfig();
+  });
+});
+
+document.getElementById("btn-legshield")?.addEventListener("click", (e) => {
+  state.legShield = !state.legShield;
+  e.currentTarget.classList.toggle("active", state.legShield);
+  e.currentTarget.textContent = `Leg Shield: ${state.legShield ? "ON" : "OFF"}`;
+  applyAllConfig();
+});
+
+document.getElementById("btn-frontfender")?.addEventListener("click", (e) => {
+  state.frontFender = !state.frontFender;
+  e.currentTarget.classList.toggle("active", state.frontFender);
+  e.currentTarget.textContent = `Front Fender: ${state.frontFender ? "ON" : "OFF"}`;
+  applyAllConfig();
 });
 
 document.querySelectorAll("#exhaust-select .pill").forEach((btn) => {

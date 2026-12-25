@@ -3,8 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Honda Super Cub C125 (JA58) — 3D Showroom & Customizer</title>
-  <meta name="description" content="Interactive 3D showroom and configurator for the Honda Super Cub C125 (JA58). Customize official factory colors, seats, wheels, exhaust, and genuine Honda accessories." />
+  <title>Honda Super Cub C125 (JA58) — Open-Source 3D Heritage Museum & Customizer</title>
+  <meta name="description" content="Explore the open-source Honda Super Cub 3D Heritage Museum & Customizer. Inspect 298 mechanical JA58E parts in 6-axis exploded view, switch 6 historic Cub eras (1958–2025), customize factory paints & genuine accessories, and export 2K/4K/8K studio renders." />
+  <meta name="theme-color" content="#cc1820" />
+  <link rel="canonical" href="https://super-cub-c125-showroom.vercel.app/" />
+
+  <!-- Favicons & PWA App Icons -->
+  <link rel="icon" type="image/svg+xml" href="/public/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/public/icons/favicon-32x32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/public/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Honda Super Cub Heritage Museum" />
+  <meta property="og:url" content="https://super-cub-c125-showroom.vercel.app/" />
+  <meta property="og:title" content="Honda Super Cub C125 (JA58) — 3D Heritage Museum & Showroom" />
+  <meta property="og:description" content="Interactive 298-part 3D showroom with 6 historic Super Cub editions (1958 C100 to 2025 JA58), 6-axis CAD exploded view, HDRI studio lighting, and 2K/4K/8K render export." />
+  <meta property="og:image" content="https://super-cub-c125-showroom.vercel.app/public/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Honda Super Cub C125 (JA58) in Dark Atelier Studio" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Honda Super Cub C125 — Open-Source 3D Heritage Museum" />
+  <meta name="twitter:description" content="Customize 6 historic Honda Super Cub models, explode 298 JA58E mechanical parts across 6 axes, and export 8K studio renders." />
+  <meta name="twitter:image" content="https://super-cub-c125-showroom.vercel.app/public/og-image.jpg" />
+
+  <!-- Structured Data (Schema.org Motorcycle) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Motorcycle",
+    "name": "Honda Super Cub C125 (JA58)",
+    "manufacturer": { "@type": "Organization", "name": "Honda Motor Co., Ltd." },
+    "modelDate": "2025",
+    "vehicleEngine": {
+      "@type": "EngineSpecification",
+      "engineDisplacement": { "@type": "QuantitativeValue", "value": 124, "unitCode": "CMQ" },
+      "fuelType": "Petrol (PGM-FI)"
+    },
+    "wheelbase": { "@type": "QuantitativeValue", "value": 1245, "unitCode": "MMT" },
+    "url": "https://super-cub-c125-showroom.vercel.app/",
+    "image": "https://super-cub-c125-showroom.vercel.app/public/og-image.jpg"
+  }
+  </script>
+
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
     {
@@ -62,7 +107,9 @@
       <button class="era-btn" data-era="ct110_1981"><span>1981</span>CT110</button>
       <button class="era-btn" data-era="ja48_2018"><span>2018</span>C125 60th</button>
       <button class="era-btn active" data-era="ja58_2025"><span>2025</span>C125 JA58</button>
-      <button class="era-btn" data-era="tourer_2025"><span>2025</span>Tourer</button>
+      <button class="era-btn" data-era="kspeed_diabolus"><span>CUSTOM</span>K-Speed</button>
+      <button class="era-btn" data-era="deus_scrambler"><span>CUSTOM</span>Deus</button>
+      <button class="era-btn" data-era="tokyo_cafe"><span>CUSTOM</span>Café 58</button>
     </div>
   </nav>
 
@@ -138,13 +185,44 @@
       </section>
     </div>
 
-    <!-- TAB 2: Genuine Honda Accessories & Performance Variants -->
+    <!-- TAB 2: Wheels, Tyres, Seats, Exhaust & Genuine Honda Accessories -->
     <div class="tab-panel" id="tab-accessories">
       <section class="panel-group">
-        <h2>Exhaust System</h2>
+        <h2>Tyre Type (70/90-17 & 80/90-17)</h2>
+        <div class="export-grid" id="tyre-select">
+          <button class="pill active" data-tyre="street">Street</button>
+          <button class="pill" data-tyre="whitewall">Whitewall</button>
+          <button class="pill" data-tyre="knobby">Knobby</button>
+        </div>
+      </section>
+
+      <section class="panel-group">
+        <h2>17" Rim / Wheel Style</h2>
+        <div class="export-grid" id="rim-select">
+          <button class="pill active" data-rim="alloy">5-Twin Alloy</button>
+          <button class="pill" data-rim="wire">36-Spoke Wire</button>
+          <button class="pill" data-rim="moondisc">Moon-Disc</button>
+        </div>
+      </section>
+
+      <section class="panel-group">
+        <h2>Seat Style</h2>
+        <div class="export-grid" id="seat-style-select">
+          <button class="pill active" data-seatstyle="oem">OEM Solo</button>
+          <button class="pill" data-seatstyle="cafe">Café Ribbed</button>
+          <button class="pill" data-seatstyle="bench">Long Bench</button>
+        </div>
+      </section>
+
+      <section class="panel-group">
+        <h2>Exhaust & Custom Strip-Down</h2>
         <div class="seg-grid" id="exhaust-select">
           <button class="pill active" data-exhaust="oem">OEM Chrome (£0)</button>
-          <button class="pill" data-exhaust="sport">Scrambler Sport (+£390)</button>
+          <button class="pill" data-exhaust="sport">Scrambler (+£390)</button>
+        </div>
+        <div class="seg-grid" style="margin-top:6px">
+          <button class="toggle-btn active" id="btn-legshield">Leg Shield: ON</button>
+          <button class="toggle-btn active" id="btn-frontfender">Front Fender: ON</button>
         </div>
       </section>
 

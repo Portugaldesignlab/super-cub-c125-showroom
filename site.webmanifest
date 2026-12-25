@@ -1,0 +1,14 @@
+{
+  "name": "Honda Super Cub Heritage Museum & 3D Customizer",
+  "short_name": "Super Cub 3D",
+  "description": "Open-source interactive 3D heritage museum and bespoke showroom customizer for the Honda Super Cub C125 (JA58) and historic Cub editions.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1218",
+  "theme_color": "#cc1820",
+  "icons": [
+    { "src": "/public/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/public/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/public/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
