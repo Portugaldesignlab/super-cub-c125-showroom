@@ -132,6 +132,7 @@ const state = {
   turntable: false,
   teardown: 0,
   explodeMode: "multiaxis",
+  renderPass: "beauty",
 };
 
 // --- Photorealistic AgX + HDRI Showroom Renderer ---
@@ -300,6 +301,9 @@ const matRefs = {
   Speedo_Face: [],
 };
 const clayMat = new THREE.MeshStandardMaterial({ color: 0xc9d4e0, roughness: 0.85, metalness: 0.0, vertexColors: true });
+const aoPassMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
+const normalPassMat = new THREE.MeshNormalMaterial({ flatShading: false });
+const wirePassMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true });
 const ghostMat = new THREE.MeshPhysicalMaterial({
   color: 0x8ea2bd,
   roughness: 0.4,
@@ -341,6 +345,8 @@ function upgradeToPhysicalMaterial(srcMat, meshName, hasColorAttr) {
     phys.clearcoatRoughness = 0.04;
     phys.normalMap = pbrMaps.paintFlakeN;
     phys.normalScale = new THREE.Vector2(0.08, 0.08);
+    phys.clearcoatNormalMap = pbrMaps.paintFlakeN;
+    phys.clearcoatNormalScale = new THREE.Vector2(0.03, 0.03);
     phys.envMapIntensity = 1.45;
   } else if (name === "Paint_Cream") {
     phys.clearcoat = 0.95;
@@ -699,6 +705,12 @@ function applyIsolationVisuals() {
   for (const m of allMeshes) {
     if (isolatedMode && selectedMesh && m !== selectedMesh) {
       m.material = ghostMat;
+    } else if (state.renderPass === "ao") {
+      m.material = aoPassMat;
+    } else if (state.renderPass === "normal") {
+      m.material = normalPassMat;
+    } else if (state.renderPass === "wire") {
+      m.material = wirePassMat;
     } else {
       m.material = isBlueprint ? clayMat : m.userData.realMat;
     }
@@ -1161,6 +1173,16 @@ hdriSlider.addEventListener("input", () => {
   hdriVal.textContent = state.hdriIntensity.toFixed(2);
   scene.environmentIntensity = state.hdriIntensity;
   requestFrame();
+});
+
+// Render Pass Inspector (Beauty PBR / Ambient Occlusion / Surface Normals / Wireframe)
+document.querySelectorAll("#pass-select .pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#pass-select .pill").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.renderPass = btn.dataset.pass;
+    applyIsolationVisuals();
+  });
 });
 
 // 2K / 4K / 8K Export Buttons
