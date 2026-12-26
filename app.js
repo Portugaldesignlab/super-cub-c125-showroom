@@ -445,7 +445,7 @@ gltfLoader.setDRACOLoader(dracoLoader);
 
 const progressBar = document.getElementById("progress-bar");
 gltfLoader.load(
-  "./public/super_cub_c125_showroom.glb?v=20261226c",
+  "./public/super_cub_c125_showroom.glb?v=20261226d",
   (gltf) => {
     cubRoot = gltf.scene;
     scene.add(cubRoot);
@@ -603,10 +603,19 @@ function computePartExplodeVector(mesh) {
     if (n.includes("ClutchCover")) return new THREE.Vector3(0.0, -0.12, 0.24);
     if (n.includes("ClutchGasket")) return new THREE.Vector3(0.0, -0.12, 0.14);
     if (n.includes("Stator") || n.includes("TimingPlug")) return new THREE.Vector3(0.0, -0.12, -0.26);
-    if (n.includes("HeadFront")) return new THREE.Vector3(0.36, -0.10, 0.0);
+    // Internal K0GK Engine Mechanics (E-3, E-4, E-7, E-16, E-17, E-19) — Factory Microfiche Staggered Explosion!
+    if (n.includes("EngineInt_PistonRing")) return new THREE.Vector3(0.42, -0.10, 0.0);
+    if (n.includes("EngineInt_Piston")) return new THREE.Vector3(0.32, -0.12, 0.0);
+    if (n.includes("EngineInt_ConRod")) return new THREE.Vector3(0.20, -0.14, 0.0);
+    if (n.includes("EngineInt_Valve")) return new THREE.Vector3(0.36, 0.02, 0.0);
+    if (n.includes("EngineInt_Cam")) return new THREE.Vector3(0.28, -0.06, -0.18);
+    if (n.includes("EngineInt_PrimaryClutch") || n.includes("EngineInt_SecondaryClutch")) return new THREE.Vector3(0.02, -0.14, 0.28);
+    if (n.includes("EngineInt_Main") || n.includes("EngineInt_Counter") || n.includes("EngineInt_ShiftDrum")) return new THREE.Vector3(-0.06, -0.14, -0.22);
+    if (n.includes("EngineInt_Crank")) return new THREE.Vector3(0.04, -0.14, 0.0);
+    if (n.includes("HeadFront")) return new THREE.Vector3(0.48, -0.10, 0.0);
     if (n.includes("HeadFin") || n.includes("ValveCap") || n.includes("CamCover"))
-      return new THREE.Vector3(0.26, -0.10, 0.0);
-    if (n.includes("BarrelFin") || n.includes("CylinderCore")) return new THREE.Vector3(0.16, -0.10, 0.0);
+      return new THREE.Vector3(0.38, -0.10, 0.0);
+    if (n.includes("BarrelFin") || n.includes("CylinderCore")) return new THREE.Vector3(0.22, -0.10, 0.0);
     if (n.includes("SparkPlug")) return new THREE.Vector3(0.26, -0.08, 0.22);
     if (n.includes("PGMFI") || n.includes("Starter")) return new THREE.Vector3(0.08, 0.12, 0.0);
     if (n.includes("RiderPegEndCap")) return new THREE.Vector3(0.0, -0.24, lat * 0.26);
