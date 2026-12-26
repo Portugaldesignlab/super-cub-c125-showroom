@@ -1,8 +1,8 @@
 {
   "model": "public/super_cub_c125_showroom.glb",
   "model_code": "JA58 / 2025 Honda Super Cub C125",
-  "total_parts": 516,
-  "total_tris": 178876,
+  "total_parts": 527,
+  "total_tris": 179480,
   "groups": {
     "Group_Wheel_Front": {
       "parts": 37,
@@ -21,8 +21,8 @@
       "tris": 27392
     },
     "Group_Drivetrain": {
-      "parts": 170,
-      "tris": 17368
+      "parts": 181,
+      "tris": 17972
     },
     "Group_Wheel_Rear": {
       "parts": 17,
